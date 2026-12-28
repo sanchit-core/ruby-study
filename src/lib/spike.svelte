@@ -10,6 +10,39 @@
   let error = $state("");
   let busy = $state(false);
 
+  // Turn a thrown Neon Auth / Data API error into something a student can act on.
+  // Better Auth returns e.g. USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL / PASSWORD_TOO_SHORT.
+  function friendlyError(e: unknown): string {
+    let msg = "";
+    if (e instanceof Error) msg = e.message;
+    else if (e && typeof e === "object")
+      msg = String((e as { message?: unknown }).message ?? "");
+    else msg = String(e);
+
+    let extra = "";
+    if (e && typeof e === "object") {
+      const o = e as Record<string, unknown>;
+      const body = o.body;
+      extra = `${String(o.code ?? "")} ${
+        typeof body === "object" && body !== null
+          ? JSON.stringify(body)
+          : String(body ?? "")
+      }`;
+    }
+
+    const hay = `${msg} ${extra}`.toLowerCase();
+    if (hay.includes("already exists") || hay.includes("already_exists")) {
+      return "This email is already registered — please use Sign in instead.";
+    }
+    if (hay.includes("password too short")) {
+      return "Password is too short — use a longer password.";
+    }
+    if (hay.includes("invalid") && hay.includes("credential")) {
+      return "Wrong email or password.";
+    }
+    return msg || "Something went wrong";
+  }
+
   async function run(fn: () => Promise<void>) {
     error = "";
     status = "";
@@ -17,7 +50,7 @@
     try {
       await fn();
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = friendlyError(e);
     } finally {
       busy = false;
     }
