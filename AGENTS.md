@@ -12,15 +12,19 @@ separate accounts, RLS keeps data apart. Android / Linux / Windows.
 
 ## Commands
 ```
-npm run dev          # Vite dev server + Tauri desktop window
+npm run dev          # Vite dev server only (frontend)
+npm run tauri dev    # Vite + Tauri desktop window — use this to run the app
 npm run check        # svelte-check / typecheck  (gate before done)
 npm test             # vitest                     (gate before done)
 cargo check          # in src-tauri/              (gate before done)
-npm run build        # frontend prod build
+npm run build        # frontend prod build (vite)
 npm run tauri build  # desktop installers (Linux/Win/mac)
-npm run db:migrate   # apply db/migrations/*.sql using .env connection string
+
+# Apply a migration (via Neon CLI; the app never holds a connection string):
+neon psql production --project-id crimson-sound-70359660 -- -f db/migrations/000X.sql
 ```
-> Phase 0: only git is set up. Commands above become real as phases land.
+> Migrations are applied out-of-band with the Neon CLI. The app only uses public
+> Data API + Auth URLs (see `.env`).
 
 ## Rules (do not violate)
 - Never hardcode a board, subject, chapter, exam date, pass mark, or marks scheme.
@@ -60,7 +64,9 @@ npm run db:migrate   # apply db/migrations/*.sql using .env connection string
 
 ## Phase status
 - [x] Phase 0 — toolchain + repo + this file
-- [ ] Phase 1 — Login spike (Neon Auth + Data API in Tauri, desktop & Android)
+- [~] Phase 1 — Login spike — backend **PROVEN** (sign-up→JWT→Data API insert/select,
+      RLS isolation, dev origin `http://localhost:1420` accepted); **in-app Tauri
+      webview test pending** — run `npm run tauri dev` and try sign up / sign in / ping
 - [ ] Phase 2 — Scaffold, SQLite, Chapters screen
 - [ ] Phase 3 — Sync + RLS
 - [ ] Phase 4 — Today, Errors, Settings
@@ -74,3 +80,9 @@ npm run db:migrate   # apply db/migrations/*.sql using .env connection string
   `libayatana-appindicator` MISSING (needed later for Linux build/tray)
 - Java 21 OK; Android SDK NOT installed (CI can build APK without it)
 - Neon Data API requires Postgres **18 or earlier** (no PG19 support)
+- Neon CLI `neon` 9.25.0 installed + logged in; project **Ruby-Study** id
+  `crimson-sound-70359660`, branch `production`, region `aws-ap-southeast-1`, PG 18
+- Data API active (`public` schema, role claim `$.role`); Neon Auth (Managed Better
+  Auth) enabled, email/password. `psql` not installed — migrations use the Neon CLI's
+  embedded psql. `sqlite3` available. Neon agent skills live in `.agents/skills/`
+  (lockfile `skills-lock.json`).
