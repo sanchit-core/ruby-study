@@ -1,6 +1,8 @@
 <script lang="ts">
   import { createNeonClient } from "./neon";
 
+  let { onSignedIn }: { onSignedIn: (userId: string) => void } = $props();
+
   const client = createNeonClient();
 
   let email = $state("");
@@ -10,8 +12,6 @@
   let error = $state("");
   let busy = $state(false);
 
-  // Turn a thrown Neon Auth / Data API error into something a student can act on.
-  // Better Auth returns e.g. USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL / PASSWORD_TOO_SHORT.
   function friendlyError(e: unknown): string {
     let msg = "";
     if (e instanceof Error) msg = e.message;
@@ -63,44 +63,33 @@
         password,
         name: name || email,
       });
-      status = `Sign-up OK — user id: ${data?.user?.id ?? "?"}`;
+      const id = data?.user?.id;
+      if (!id) throw new Error("Sign-up succeeded but no user id returned");
+      onSignedIn(id);
     });
   }
 
   async function signIn() {
     await run(async () => {
       const { data } = await client.auth.signIn.email({ email, password });
-      status = `Sign-in OK — user id: ${data?.user?.id ?? "?"}`;
-    });
-  }
-
-  async function ping() {
-    await run(async () => {
-      const { data, error: qErr } = await client
-        .from("spike_ping")
-        .insert({ note: `ping from ${new Date().toISOString()}` })
-        .select();
-      if (qErr) throw new Error(qErr.message);
-      status = `Data API OK — rows: ${JSON.stringify(data)}`;
+      const id = data?.user?.id;
+      if (!id) throw new Error("Sign-in succeeded but no user id returned");
+      onSignedIn(id);
     });
   }
 </script>
 
 <main>
-  <h1>Ruby-Study — login spike</h1>
-  <p class="hint">
-    Proves Neon Auth + Data API work inside Tauri. Sign up / sign in, then ping
-    the Data API (writes + reads the <code>spike_ping</code> table under RLS).
-  </p>
+  <h1>Ruby-Study</h1>
+  <p class="hint">Sign in to your study tracker.</p>
 
   <label>email <input bind:value={email} type="email" autocomplete="username" /></label>
   <label>password <input bind:value={password} type="password" autocomplete="current-password" /></label>
   <label>name (for sign-up) <input bind:value={name} /></label>
 
   <div class="row">
-    <button onclick={signUp} disabled={busy}>Sign up</button>
     <button onclick={signIn} disabled={busy}>Sign in</button>
-    <button onclick={ping} disabled={busy}>Ping Data API</button>
+    <button onclick={signUp} disabled={busy}>Sign up</button>
   </div>
 
   {#if status}<p class="ok">{status}</p>{/if}
@@ -110,7 +99,7 @@
 <style>
   main {
     font-family: system-ui, sans-serif;
-    max-width: 480px;
+    max-width: 420px;
     margin: 2rem auto;
     padding: 0 1rem;
   }
@@ -130,15 +119,12 @@
     display: flex;
     gap: 0.5rem;
     margin: 1rem 0;
-    flex-wrap: wrap;
   }
   button {
-    padding: 0.5rem 0.8rem;
+    padding: 0.5rem 0.9rem;
   }
   .ok {
     color: #157f3d;
-    white-space: pre-wrap;
-    word-break: break-all;
   }
   .err {
     color: #b00020;
