@@ -22,6 +22,8 @@ export interface Chapter {
   one_shot_done: number;
   notes_done: number;
   pyq_score: number | null;
+  pyq_correct: number | null;
+  pyq_total: number | null;
   last_revised: string | null;
   updated_at: string;
   deleted: number;

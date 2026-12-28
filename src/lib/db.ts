@@ -104,6 +104,8 @@ export interface ChapterInput {
   one_shot_done?: boolean;
   notes_done?: boolean;
   pyq_score?: number | null;
+  pyq_correct?: number | null;
+  pyq_total?: number | null;
   last_revised?: string | null;
 }
 
@@ -119,10 +121,13 @@ export async function createChapter(
     subject_id: subjectId,
     name: input.name ?? "",
     marks_weightage: input.marks_weightage ?? null,
-    strength: (input.strength as Chapter["strength"]) ?? null,
+    // New chapters start as "not started" unless told otherwise.
+    strength: (input.strength as Chapter["strength"]) ?? "not_started",
     one_shot_done: input.one_shot_done ? 1 : 0,
     notes_done: input.notes_done ? 1 : 0,
     pyq_score: input.pyq_score ?? null,
+    pyq_correct: input.pyq_correct ?? null,
+    pyq_total: input.pyq_total ?? null,
     last_revised: input.last_revised ?? null,
     updated_at: now(),
     deleted: 0,
@@ -130,8 +135,9 @@ export async function createChapter(
   };
   await db.execute(
     `INSERT INTO chapters (id, user_id, subject_id, name, marks_weightage, strength,
-       one_shot_done, notes_done, pyq_score, last_revised, updated_at, deleted, dirty)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,0,1)`,
+       one_shot_done, notes_done, pyq_score, pyq_correct, pyq_total, last_revised,
+       updated_at, deleted, dirty)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,0,1)`,
     [
       row.id,
       row.user_id,
@@ -142,6 +148,8 @@ export async function createChapter(
       row.one_shot_done,
       row.notes_done,
       row.pyq_score,
+      row.pyq_correct,
+      row.pyq_total,
       row.last_revised,
       row.updated_at,
     ],
@@ -169,6 +177,8 @@ const CHAPTER_COLUMNS = [
   "one_shot_done",
   "notes_done",
   "pyq_score",
+  "pyq_correct",
+  "pyq_total",
   "last_revised",
 ] as const;
 

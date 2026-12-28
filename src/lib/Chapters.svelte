@@ -56,6 +56,25 @@
     return input.value === "" ? null : Number(input.value);
   }
 
+  // PYQ% is derived from the raw counts: (correct / total) * 100.
+  // Null when total is 0 or empty (avoids divide-by-zero; chapter stays unticked).
+  async function savePyq(ch: Chapter, correct: number | null, total: number | null) {
+    const score =
+      correct !== null && total !== null && total > 0
+        ? (correct / total) * 100
+        : null;
+    try {
+      await updateChapter(ch.id, {
+        pyq_correct: correct,
+        pyq_total: total,
+        pyq_score: score,
+      });
+      await load();
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
   async function addSubject() {
     const name = newSubjectName.trim();
     if (!name) return;
@@ -172,13 +191,12 @@
                 onchange={(e) => saveField(ch, "marks_weightage", numOrNull(e.currentTarget))}
               />
               <select
-                value={ch.strength ?? ""}
-                onchange={(e) => saveField(ch, "strength", e.currentTarget.value || null)}
+                value={ch.strength ?? "not_started"}
+                onchange={(e) => saveField(ch, "strength", e.currentTarget.value)}
               >
-                <option value="">strength…</option>
+                <option value="not_started">not started</option>
                 <option value="strong">strong</option>
                 <option value="weak">weak</option>
-                <option value="not_started">not started</option>
               </select>
               <label class="check">
                 <input
@@ -199,10 +217,23 @@
               <input
                 class="pyq"
                 type="number"
-                placeholder="PYQ %"
-                value={ch.pyq_score ?? ""}
-                onchange={(e) => saveField(ch, "pyq_score", numOrNull(e.currentTarget))}
+                placeholder="correct"
+                min="0"
+                value={ch.pyq_correct ?? ""}
+                onchange={(e) => savePyq(ch, numOrNull(e.currentTarget), ch.pyq_total)}
               />
+              <span class="sep">/</span>
+              <input
+                class="pyq"
+                type="number"
+                placeholder="total"
+                min="0"
+                value={ch.pyq_total ?? ""}
+                onchange={(e) => savePyq(ch, ch.pyq_correct, numOrNull(e.currentTarget))}
+              />
+              <span class="pct" title="PYQ % = correct / total × 100">
+                {ch.pyq_score !== null ? Math.round(ch.pyq_score) + "%" : "—"}
+              </span>
               <input
                 class="rev"
                 type="date"
@@ -307,6 +338,14 @@
   .chapter .marks,
   .chapter .pyq {
     width: 5rem;
+  }
+  .sep {
+    color: #666;
+  }
+  .pct {
+    min-width: 3rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
   .chapter input,
   .chapter select {
