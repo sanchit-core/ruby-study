@@ -64,9 +64,10 @@ neon psql production --project-id crimson-sound-70359660 -- -f db/migrations/000
 
 ## Phase status
 - [x] Phase 0 — toolchain + repo + this file
-- [~] Phase 1 — Login spike — backend **PROVEN** (sign-up→JWT→Data API insert/select,
-      RLS isolation, dev origin `http://localhost:1420` accepted); **in-app Tauri
-      webview test pending** — run `npm run tauri dev` and try sign up / sign in / ping
+- [x] Phase 1 — Login spike — **DONE**. Backend proven (sign-up→JWT→Data API
+      insert/select, RLS isolation) **and** in-app Tauri webview login confirmed on
+      desktop by the user. Friendly auth-error handling added. (Duplicate-sign-up
+      422 is expected/benign — Neon rejects duplicate sign-ups.)
 - [ ] Phase 2 — Scaffold, SQLite, Chapters screen
 - [ ] Phase 3 — Sync + RLS
 - [ ] Phase 4 — Today, Errors, Settings
