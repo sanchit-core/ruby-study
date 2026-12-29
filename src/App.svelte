@@ -1,5 +1,7 @@
 <script lang="ts">
   import { createNeonClient } from "./lib/neon";
+  import { scheduleSync, runSync } from "./lib/sync";
+  import { onLocalChange } from "./lib/syncBus";
   import Login from "./lib/Login.svelte";
   import Chapters from "./lib/Chapters.svelte";
 
@@ -20,6 +22,23 @@
 
   $effect(() => {
     void checkSession();
+  });
+
+  // Sync triggers: run on sign-in/app start, on reconnect, and a few seconds
+  // after any local change (db.ts emits via syncBus).
+  $effect(() => {
+    const id = userId;
+    if (!id) return;
+    const runIfOnline = () => {
+      if (navigator.onLine) void runSync(id);
+    };
+    runIfOnline(); // sign-in / app start
+    window.addEventListener("online", runIfOnline);
+    const offChange = onLocalChange(() => scheduleSync(id));
+    return () => {
+      window.removeEventListener("online", runIfOnline);
+      offChange();
+    };
   });
 
   async function signOut() {

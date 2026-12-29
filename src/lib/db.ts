@@ -1,5 +1,6 @@
 import Database from "@tauri-apps/plugin-sql";
 import type { Chapter, Subject } from "./types";
+import { emitLocalChange } from "./syncBus";
 
 // Local SQLite is the device source of truth. The connection string is relative
 // to the app data dir; tauri-plugin-sql runs the registered migrations on load.
@@ -48,6 +49,7 @@ export async function createSubject(
      VALUES ($1, $2, $3, $4, $5, 0, 1)`,
     [row.id, row.user_id, row.name, row.exam_date, row.updated_at],
   );
+  emitLocalChange();
   return row;
 }
 
@@ -77,6 +79,7 @@ export async function updateSubject(
     ...vals,
     id,
   ]);
+  emitLocalChange();
 }
 
 export async function deleteSubject(id: string): Promise<void> {
@@ -85,6 +88,7 @@ export async function deleteSubject(id: string): Promise<void> {
     "UPDATE subjects SET deleted = 1, updated_at = $1, dirty = 1 WHERE id = $2",
     [now(), id],
   );
+  emitLocalChange();
 }
 
 // ----------------------------- Chapters -----------------------------
@@ -154,6 +158,7 @@ export async function createChapter(
       row.updated_at,
     ],
   );
+  emitLocalChange();
   return row;
 }
 
@@ -212,6 +217,7 @@ export async function updateChapter(
     ...vals,
     id,
   ]);
+  emitLocalChange();
 }
 
 export async function deleteChapter(id: string): Promise<void> {
@@ -220,4 +226,5 @@ export async function deleteChapter(id: string): Promise<void> {
     "UPDATE chapters SET deleted = 1, updated_at = $1, dirty = 1 WHERE id = $2",
     [now(), id],
   );
+  emitLocalChange();
 }
