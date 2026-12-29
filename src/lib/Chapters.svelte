@@ -48,8 +48,15 @@
     return chapters.filter((c) => c.subject_id === subjectId);
   }
 
+  // Complete/ticked only when ALL THREE hold: one-shot done, notes done, and
+  // PYQ score at or above the target. Still derived — never stored.
   function isTicked(ch: Chapter): boolean {
-    return ch.pyq_score !== null && ch.pyq_score >= TARGET;
+    return (
+      ch.one_shot_done === 1 &&
+      ch.notes_done === 1 &&
+      ch.pyq_score !== null &&
+      ch.pyq_score >= TARGET
+    );
   }
 
   function numOrNull(input: HTMLInputElement): number | null {

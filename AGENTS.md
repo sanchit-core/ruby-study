@@ -28,7 +28,8 @@ neon psql production --project-id crimson-sound-70359660 -- -f db/migrations/000
 
 ## Rules (do not violate)
 - Never hardcode a board, subject, chapter, exam date, pass mark, or marks scheme.
-- "Ticked" is **derived** (`pyq_score >= target`); never store it.
+- "Ticked"/complete is **derived**: `one_shot_done AND notes_done AND pyq_score >= target`
+  (all three must hold); never store it.
 - Don't invent syllabus chapters or marks — users enter them. If marks are empty,
   order by strength only.
 - Every write goes to **SQLite first**, then the row is marked unsent.

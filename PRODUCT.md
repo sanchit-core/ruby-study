@@ -19,16 +19,18 @@ used equally on both. -->
   (Linux/Windows) equally.
 - **Job:** work through the syllabus chapter by chapter with one fixed study loop —
   one-shot lecture → short notes → PYQ (past-year-question) practice → tick the
-  chapter when the score reaches their target — and always know what to study next.
+  chapter only when the one-shot, the notes, AND the PYQ target are all done — and
+  always know what to study next.
 
 ## Product Purpose
 
 Ruby-Study is an offline-first study tracker that turns a Class 12 syllabus into a
 chapter-by-chapter checklist driven by one fixed study loop. A student opens it,
 sees the next chapters to study and which are weak, records progress (one-shot
-done, notes done, PYQ score), and gets a "ticked" mark when their own PYQ score
-reaches their target. Success = a student can pick up phone or laptop, study
-offline, and trust the progress is theirs and synced.
+done, notes done, PYQ score), and gets a "ticked"/complete mark only when they've
+done the one-shot, made the notes, AND reached their PYQ target. Success = a
+student can pick up phone or laptop, study offline, and trust the progress is
+theirs and synced.
 
 ## Positioning
 
@@ -36,15 +38,16 @@ Not board-specific and not a content app: it never hardcodes a board, subject,
 chapter, exam date, pass mark, or marks scheme — the student enters all of it, so
 the same tool works for CBSE, Maharashtra State Board, or any other board. It is a
 private, personal, offline-first tracker (local SQLite as the source of truth,
-per-user RLS sync) with a **derived** tick (PYQ score ≥ your target) rather than
-stored or social features. No charts, notifications, AI, or sharing in v1.
+per-user RLS sync) with a **derived** tick (one-shot + notes done + PYQ ≥ your
+target) rather than stored or social features. No charts, notifications, AI, or
+sharing in v1.
 
 ## Operating Context
 
 - Used on Android (phone) and Linux/Windows (desktop) **equally**.
 - Study ritual per chapter: watch a one-shot lecture → write short notes →
-  practice PYQs (written) → enter correct/total → the chapter ticks when the
-  derived PYQ % ≥ target.
+  practice PYQs (written) → enter correct/total → the chapter ticks only when the
+  one-shot, notes, and PYQ % ≥ target are all complete.
 - Works fully offline; syncs to Neon Postgres when connected (latest-edit-wins).
 - Two separate users (different boards) share one Neon project, isolated by RLS.
 - Chapters are entered by the student, including pasting a whole list of chapter
@@ -64,7 +67,8 @@ stored or social features. No charts, notifications, AI, or sharing in v1.
   subject (optional), sign in/out, sync now, last sync time, export all data as JSON.
 
 **Durable rules (must preserve)**
-- "Ticked" is **derived** (`pyq_score >= target`); never stored.
+- "Ticked"/complete is **derived**: `one_shot_done AND notes_done AND pyq_score >= target`
+  (all three must hold); never stored.
 - PYQ % is **derived** from the student's correct/total inputs
   (`correct/total*100`, null when total is 0/empty).
 - Never hardcode a board, subject, chapter, exam date, pass mark, or marks scheme.
@@ -103,8 +107,9 @@ Better Auth), Vitest, GitHub Actions.
    with no connection and syncs when back online.
 2. **Never hardcode.** Board, subject, chapter, exam date, pass mark, and marks
    all come from the student — the tool adapts to any board.
-3. **The tick is earned.** "Ticked" is derived from the student's own PYQ score vs
-   their target — never stored, never asserted.
+3. **The tick is earned.** A chapter is complete only when the student has done the
+   one-shot, made the notes, AND scored at/above their PYQ target — derived, never
+   stored, never asserted.
 4. **Private by default.** Separate accounts, RLS-isolated data, no sharing in v1.
 5. **Small and fast.** Minimal, quick on phone or desktop; no feature bloat.
 
