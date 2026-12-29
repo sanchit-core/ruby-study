@@ -73,7 +73,11 @@ neon psql production --project-id crimson-sound-70359660 -- -f db/migrations/000
       UI. Strength defaults to "not started"; PYQ% derived from correct/total.
       Gates pass; **in-app desktop run confirmed by the user**. (Tick/PYQ unit
       tests folded into Phase 4.)
-- [ ] Phase 3 — Sync + RLS
+- [~] Phase 3 — Sync + RLS — code + tests complete: Postgres schema/RLS/trigger
+      (`0002`), sync engine (push/pull, latest-wins, idempotent), trigger wiring
+      (app start / reconnect / debounce), unit tests (8) + gated live protocol
+      test (latest-wins, RLS isolation, idempotency) via `RUN_LIVE_TESTS=1 npm test`.
+      **In-app full-flow validation pending** (offline edit→reconnect needs `tauri dev`).
 - [ ] Phase 4 — Today, Errors, Settings
 - [ ] Phase 5 — GitHub Actions (APK, Windows installer, Linux AppImage + .deb)
 
