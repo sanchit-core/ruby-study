@@ -1,5 +1,11 @@
 import { createNeonClient } from "./neon";
 import { getDb } from "./db";
+import {
+  TABLE_DEFS,
+  convertForPush,
+  convertForPull,
+  type TableName,
+} from "./syncConvert";
 
 // ---------------------------------------------------------------------------
 // Phase 3 sync engine: local SQLite (source of truth) <-> Neon Postgres.
@@ -13,40 +19,13 @@ import { getDb } from "./db";
 //     so nothing is missed) and applies them to SQLite only when the server
 //     version is newer (ON CONFLICT ... WHERE), making re-sync a no-op.
 //   - Order respects FKs: subjects -> chapters -> errors -> settings.
+//
+// Pure transformations live in syncConvert.ts (unit-tested). Scheduling
+// triggers (app start, reconnect, debounce-after-change) are wired in App.svelte.
 // ---------------------------------------------------------------------------
-
-export type TableName = "settings" | "subjects" | "chapters" | "errors";
 
 // FK-safe order for both push and pull.
 const SYNC_ORDER: TableName[] = ["subjects", "chapters", "errors", "settings"];
-
-// Columns shared by the SQLite and Postgres versions of each table.
-// `bools` are 0/1 in SQLite but true/false in Postgres.
-const TABLE_DEFS: Record<TableName, { cols: string[]; bools: string[] }> = {
-  subjects: {
-    cols: ["id", "user_id", "name", "exam_date", "updated_at", "deleted"],
-    bools: ["deleted"],
-  },
-  chapters: {
-    cols: [
-      "id", "user_id", "subject_id", "name", "marks_weightage", "strength",
-      "one_shot_done", "notes_done", "pyq_score", "pyq_correct", "pyq_total",
-      "last_revised", "updated_at", "deleted",
-    ],
-    bools: ["one_shot_done", "notes_done", "deleted"],
-  },
-  errors: {
-    cols: [
-      "id", "user_id", "chapter_id", "question", "why_wrong",
-      "correct_method", "updated_at", "deleted",
-    ],
-    bools: ["deleted"],
-  },
-  settings: {
-    cols: ["id", "user_id", "key", "value", "updated_at", "deleted"],
-    bools: ["deleted"],
-  },
-};
 
 // Re-pull a small window so rows committed during a pull are not missed.
 const OVERLAP_MS = 5000;
@@ -58,28 +37,6 @@ function getClient(): Promise<NeonClient> {
   return clientPromise;
 }
 
-// SQLite stores booleans as 0/1; Postgres uses true/false.
-function toPgBool(v: unknown): boolean {
-  return v === 1 || v === true;
-}
-function toLiteBool(v: unknown): number {
-  return v === true || v === 1 ? 1 : 0;
-}
-
-function convertForPush(table: TableName, row: Record<string, unknown>): Record<string, unknown> {
-  const { bools } = TABLE_DEFS[table];
-  const out: Record<string, unknown> = { ...row };
-  for (const b of bools) out[b] = toPgBool(row[b]);
-  return out;
-}
-
-function convertForPull(table: TableName, row: Record<string, unknown>): Record<string, unknown> {
-  const { bools } = TABLE_DEFS[table];
-  const out: Record<string, unknown> = { ...row };
-  for (const b of bools) out[b] = toLiteBool(row[b]);
-  return out;
-}
-
 export interface SyncResult {
   pushed: number;
   pulled: number;
@@ -89,10 +46,13 @@ export interface SyncResult {
 
 /**
  * Push every dirty row of one table, then mark it clean.
- * Returns counts. A row the server rejects as stale is counted, left dirty so a
- * later pull can reconcile it (the pull will overwrite it with the newer version).
+ * A row the server rejects as stale is counted and left dirty; the pull below
+ * brings the newer version down (which clears dirty via the conditional apply).
  */
-async function pushTable(table: TableName, userId: string): Promise<{ pushed: number; stale: number; errors: string[] }> {
+async function pushTable(
+  table: TableName,
+  userId: string,
+): Promise<{ pushed: number; stale: number; errors: string[] }> {
   const db = await getDb();
   const client = await getClient();
   const { cols } = TABLE_DEFS[table];
@@ -116,9 +76,7 @@ async function pushTable(table: TableName, userId: string): Promise<{ pushed: nu
         .eq("id", row.id)
         .select();
       if (updErr) throw updErr;
-      if (updated && updated.length > 0) {
-        // existing row updated
-      } else {
+      if (!updated || updated.length === 0) {
         // no existing row -> insert
         const { error: insErr } = await client.from(table).insert(row);
         if (insErr) throw insErr;
@@ -128,8 +86,6 @@ async function pushTable(table: TableName, userId: string): Promise<{ pushed: nu
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (/stale write rejected/i.test(msg)) {
-        // Server has a newer version; stop pushing this stale row. The pull
-        // below will bring the newer version down and clear dirty.
         stale++;
       } else {
         errors.push(`${table}/${String(row.id)}: ${msg}`);
@@ -150,16 +106,20 @@ async function pullTable(
 ): Promise<{ pulled: number; maxServerUpdatedAt: string | null; errors: string[] }> {
   const db = await getDb();
   const client = await getClient();
-  const { cols, bools } = TABLE_DEFS[table];
+  const { cols } = TABLE_DEFS[table];
 
   // Overlap the cursor so rows committed during the pull are not missed.
-  const cursor = cursorIso ? new Date(new Date(cursorIso).getTime() - OVERLAP_MS).toISOString() : null;
+  const cursor = cursorIso
+    ? new Date(new Date(cursorIso).getTime() - OVERLAP_MS).toISOString()
+    : null;
 
   let query = client.from(table).select("*").eq("user_id", userId);
   if (cursor) query = query.gt("server_updated_at", cursor);
 
   const { data: remoteRows, error } = await query;
-  if (error) return { pulled: 0, maxServerUpdatedAt: null, errors: [`${table}: ${error.message}`] };
+  if (error) {
+    return { pulled: 0, maxServerUpdatedAt: null, errors: [`${table}: ${error.message}`] };
+  }
 
   let pulled = 0;
   let maxServerUpdatedAt: string | null = null;
@@ -186,11 +146,11 @@ async function pullTable(
       );
       pulled++;
     } catch (e) {
-      errors.push(`${table}/${String(raw.id)}: ${e instanceof Error ? e.message : String(e)}`);
+      errors.push(
+        `${table}/${String(raw.id)}: ${e instanceof Error ? e.message : String(e)}`,
+      );
     }
   }
-  // Keep bools consistent for any local reads (no-op conversion safety).
-  void bools;
   return { pulled, maxServerUpdatedAt, errors };
 }
 
@@ -244,12 +204,12 @@ export async function sync(userId: string): Promise<SyncResult> {
 }
 
 // ---------------------------------------------------------------------------
-// Scheduling: debounce after a local change, run on app start, and on reconnect.
+// Scheduling helpers. App.svelte wires the triggers: run on sign-in/app start,
+// on reconnect (online), and debounced after a local change (scheduleSync).
 // ---------------------------------------------------------------------------
 
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 let syncing = false;
-let pendingUserId: string | null = null;
 let lastResult: SyncResult | null = null;
 
 export function getLastSyncResult(): SyncResult | null {
@@ -258,7 +218,6 @@ export function getLastSyncResult(): SyncResult | null {
 
 /** Schedule a debounced sync (a few seconds after the last local change). */
 export function scheduleSync(userId: string, delayMs = 3000): void {
-  pendingUserId = userId;
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
     syncTimer = null;
@@ -274,26 +233,14 @@ export async function runSync(userId: string): Promise<SyncResult | null> {
     lastResult = await sync(userId);
     return lastResult;
   } catch (e) {
-    lastResult = { pushed: 0, pulled: 0, stale: 0, errors: [e instanceof Error ? e.message : String(e)] };
+    lastResult = {
+      pushed: 0,
+      pulled: 0,
+      stale: 0,
+      errors: [e instanceof Error ? e.message : String(e)],
+    };
     return lastResult;
   } finally {
     syncing = false;
   }
-}
-
-/**
- * Wire the sync triggers: run once on start, debounce after changes (callers
- * use scheduleSync), and re-run when the connection comes back.
- * Returns a cleanup function.
- */
-export function startSyncScheduler(getUserId: () => string | null): () => void {
-  const runIfOnline = () => {
-    const id = getUserId();
-    if (id && navigator.onLine) void runSync(id);
-  };
-  // App start.
-  runIfOnline();
-  // Reconnect.
-  window.addEventListener("online", runIfOnline);
-  return () => window.removeEventListener("online", runIfOnline);
 }
