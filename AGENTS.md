@@ -68,10 +68,11 @@ neon psql production --project-id crimson-sound-70359660 -- -f db/migrations/000
       insert/select, RLS isolation) **and** in-app Tauri webview login confirmed on
       desktop by the user. Friendly auth-error handling added. (Duplicate-sign-up
       422 is expected/benign — Neon rejects duplicate sign-ups.)
-- [~] Phase 2 — SQLite + Chapters screen — code complete: `tauri-plugin-sql`,
-      schema (`db/migrations/sqlite/001_init.sql`, embedded via `include_str!`),
-      CRUD (`src/lib/db.ts`), Login→Chapters UI. Gates pass + schema verified via
-      `sqlite3`. **In-app run pending** (`npm run tauri dev`).
+- [x] Phase 2 — SQLite + Chapters screen — **DONE**. `tauri-plugin-sql`, schema
+      (001_init + 002_pyq_counts, embedded), CRUD (`src/lib/db.ts`), Login→Chapters
+      UI. Strength defaults to "not started"; PYQ% derived from correct/total.
+      Gates pass; **in-app desktop run confirmed by the user**. (Tick/PYQ unit
+      tests folded into Phase 4.)
 - [ ] Phase 3 — Sync + RLS
 - [ ] Phase 4 — Today, Errors, Settings
 - [ ] Phase 5 — GitHub Actions (APK, Windows installer, Linux AppImage + .deb)
