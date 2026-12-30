@@ -8,39 +8,39 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #e2c5c6; /* tint — light pink ground */
-  --surface: #f7eeee; /* lightest tint — raised card */
-  --ink: #3f1d1d; /* shade — near-black maroon: text + borders */
-  --muted: #7e3a3b; /* shade — secondary text */
-  --accent: #b86567; /* Main — dusty brick red */
-  --on-accent: #1f0e0f; /* shade — near-black on red (readable) */
-  --highlight: #65b8b7; /* Accent — teal */
-  --on-highlight: #103938; /* dark teal on teal */
-  --success: #2a5f45; /* forest green (ticked) */
-  --warn: #6a4d13; /* dark ochre (weak) — deepened for contrast on the ground */
-  --danger: #96333a; /* deep saturated red — distinct from Main + muted */
-  --shadow: #3f1d1d; /* hard offset shadow = ink */
+  --bg: #fffcf6; /* bright warm-white ground — loud accents + black borders pop */
+  --surface: #ffffff; /* white card */
+  --ink: #141414; /* near-BLACK: text + thick borders */
+  --muted: #555555; /* secondary text */
+  --accent: #e4032e; /* LOUD vivid red — primary */
+  --on-accent: #ffffff; /* white on the vivid red */
+  --highlight: #00d9c0; /* LOUD vivid teal — active nav / secondary */
+  --on-highlight: #141414; /* black on teal */
+  --success: #067a46; /* strong green (ticked) */
+  --warn: #b35c00; /* strong orange (weak) */
+  --danger: #c1121f; /* deep red — delete / errors */
+  --shadow: #141414; /* hard BLACK offset shadow */
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #3f1d1d; /* shade — deep maroon ground */
-  --surface: #5e2b2c; /* shade — card, lighter maroon */
-  --ink: #f7eeee; /* tint — near-white: text + borders */
-  --muted: #caa0a1; /* tint — secondary text */
-  --accent: #b86567; /* Main — same dusty red */
-  --on-accent: #1f0e0f; /* shade — near-black on red */
-  --highlight: #65b8b7; /* Accent — teal (pops on dark) */
-  --on-highlight: #103938; /* dark teal on teal */
-  --success: #6fcf97; /* brighter green */
-  --warn: #e0b457; /* brighter ochre */
-  --danger: #e57376; /* brighter red */
-  --shadow: #1f0e0f; /* deepest shade — hard shadow */
+  --bg: #16130f; /* near-black ground */
+  --surface: #241f19; /* card, lighter than ground */
+  --ink: #f7f2e9; /* warm white: text + thick borders (black won't show on dark) */
+  --muted: #b8b0a4; /* secondary text */
+  --accent: #e4032e; /* same loud red */
+  --on-accent: #ffffff;
+  --highlight: #00d9c0; /* same loud teal (pops on dark) */
+  --on-highlight: #141414;
+  --success: #2ecc71; /* brighter green */
+  --warn: #ffa733; /* brighter orange */
+  --danger: #ff4757; /* brighter red */
+  --shadow: #000000; /* hard black shadow */
 }
 
 :root {
-  --border: 2px;
-  --radius: 10px;
+  --border: 3px; /* THICK black borders — neobrutalist */
+  --radius: 8px;
 }
 
 * {
