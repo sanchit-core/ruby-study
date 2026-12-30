@@ -154,7 +154,7 @@
     <section class="add-subject">
       <input placeholder="New subject name" bind:value={newSubjectName} />
       <input type="date" bind:value={newSubjectExam} title="Exam date (optional)" />
-      <button onclick={addSubject}>Add subject</button>
+      <button class="primary" onclick={addSubject}>Add subject</button>
     </section>
 
     {#if subjects.length === 0}

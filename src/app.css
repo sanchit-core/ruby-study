@@ -24,8 +24,8 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #16130f; /* near-black ground */
-  --surface: #241f19; /* card, lighter than ground */
+  --bg: #141414; /* clean neutral dark ground (warm-dark read as muddy) */
+  --surface: #1f1f1f; /* card, lighter than ground */
   --ink: #f7f2e9; /* warm white: text + thick borders (black won't show on dark) */
   --muted: #b8b0a4; /* secondary text */
   --accent: #e4032e; /* same loud red */
@@ -35,7 +35,7 @@
   --success: #2ecc71; /* brighter green */
   --warn: #ffa733; /* brighter orange */
   --danger: #ff4757; /* brighter red */
-  --shadow: #000000; /* hard black shadow */
+  --shadow: #4a443d; /* visible hard offset — pure black vanishes on a dark ground */
 }
 
 :root {

@@ -115,6 +115,7 @@
     font-weight: 800;
     font-size: 1.15rem;
     letter-spacing: -0.01em;
+    color: var(--accent); /* Main red — "Ruby" is a red stone, own it */
   }
   .tabs {
     display: flex;
@@ -137,7 +138,7 @@
     .tab:hover {
       transform: none;
       box-shadow: none;
-      color: var(--ink);
+      color: var(--highlight); /* teal is the secondary/hover accent */
     }
   }
   .tab:active {
@@ -145,8 +146,8 @@
     box-shadow: none;
   }
   .tab.on {
-    color: var(--on-highlight);
-    background: var(--highlight);
+    color: var(--on-accent);
+    background: var(--accent); /* Main red active tab — dominant on every screen */
     border-color: var(--ink);
     box-shadow: 2px 2px 0 var(--shadow);
   }
