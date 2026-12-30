@@ -1,6 +1,18 @@
 <script lang="ts">
-  import { listSubjects, listChapters, getTargetScore } from "./db";
-  import { nextExamDate, daysUntil, compareForStudy, isTicked } from "./derive";
+  import {
+    listSubjects,
+    listChapters,
+    getTargetScore,
+    updateChapter,
+    type ChapterInput,
+  } from "./db";
+  import {
+    nextExamDate,
+    daysUntil,
+    compareForStudy,
+    isTicked,
+    pyqPercent,
+  } from "./derive";
   import type { Chapter, Subject } from "./types";
 
   let { userId }: { userId: string } = $props();
@@ -50,6 +62,35 @@
       .sort((a, b) => compareForStudy(a, b, target)),
   );
   const doneCount = $derived(chapters.filter((c) => isTicked(c, target)).length);
+
+  // Marking a chapter done happens right here — same rules as Chapters, so the
+  // derived tick stays consistent no matter which screen you use.
+  function numOrNull(input: HTMLInputElement): number | null {
+    return input.value === "" ? null : Number(input.value);
+  }
+
+  async function saveField(ch: Chapter, field: keyof ChapterInput, value: unknown) {
+    try {
+      await updateChapter(ch.id, { [field]: value } as ChapterInput);
+      await load();
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async function savePyq(ch: Chapter, correct: number | null, total: number | null) {
+    const score = pyqPercent(correct, total);
+    try {
+      await updateChapter(ch.id, {
+        pyq_correct: correct,
+        pyq_total: total,
+        pyq_score: score,
+      });
+      await load();
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
 </script>
 
 <main class="container">
@@ -82,18 +123,57 @@
       <ul class="queue">
         {#each queue as c (c.id)}
           <li>
-            <span class="tick" aria-hidden="true">○</span>
-            <span class="q-name">{c.name}</span>
-            <span class="q-subject">{subjectName(c.subject_id)}</span>
-            {#if c.strength === "weak"}
-              <span class="badge weak">weak</span>
-            {/if}
-            {#if c.marks_weightage !== null}
-              <span class="q-meta">{c.marks_weightage} marks</span>
-            {/if}
-            {#if c.pyq_score !== null}
-              <span class="q-meta">PYQ {Math.round(c.pyq_score)}%</span>
-            {/if}
+            <div class="q-head">
+              <span class="tick" title={isTicked(c, target) ? "Ticked" : "Not ticked"}>
+                {isTicked(c, target) ? "✓" : "○"}
+              </span>
+              <span class="q-name">{c.name}</span>
+              <span class="q-subject">{subjectName(c.subject_id)}</span>
+              {#if c.strength === "weak"}
+                <span class="badge weak">weak</span>
+              {/if}
+              {#if c.marks_weightage !== null}
+                <span class="q-meta">{c.marks_weightage} marks</span>
+              {/if}
+            </div>
+            <div class="q-controls">
+              <label class="check">
+                <input
+                  type="checkbox"
+                  checked={c.one_shot_done === 1}
+                  onchange={(e) => saveField(c, "one_shot_done", e.currentTarget.checked)}
+                />
+                1-shot
+              </label>
+              <label class="check">
+                <input
+                  type="checkbox"
+                  checked={c.notes_done === 1}
+                  onchange={(e) => saveField(c, "notes_done", e.currentTarget.checked)}
+                />
+                notes
+              </label>
+              <input
+                class="pyq"
+                type="number"
+                placeholder="correct"
+                min="0"
+                value={c.pyq_correct ?? ""}
+                onchange={(e) => savePyq(c, numOrNull(e.currentTarget), c.pyq_total)}
+              />
+              <span class="sep">/</span>
+              <input
+                class="pyq"
+                type="number"
+                placeholder="total"
+                min="0"
+                value={c.pyq_total ?? ""}
+                onchange={(e) => savePyq(c, c.pyq_correct, numOrNull(e.currentTarget))}
+              />
+              <span class="pct" title="PYQ % = correct / total × 100">
+                {c.pyq_score !== null ? Math.round(c.pyq_score) + "%" : "—"}
+              </span>
+            </div>
           </li>
         {/each}
       </ul>
@@ -119,12 +199,21 @@
     margin: 0.4rem 0;
   }
   .queue li {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .q-head {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.45rem 0;
-    border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
+  }
+  .q-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 0.35rem;
   }
   .tick {
     color: var(--muted);
@@ -141,6 +230,25 @@
   .q-meta {
     color: var(--muted);
     font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+  .pyq {
+    width: 5rem;
+    padding: 0.3rem;
+  }
+  .sep {
+    color: var(--muted);
+  }
+  .pct {
+    min-width: 3rem;
+    text-align: right;
     font-variant-numeric: tabular-nums;
   }
   .badge {
