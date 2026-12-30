@@ -88,7 +88,7 @@
   <label>name (for sign-up) <input bind:value={name} /></label>
 
   <div class="row">
-    <button onclick={signIn} disabled={busy}>Sign in</button>
+    <button class="primary" onclick={signIn} disabled={busy}>Sign in</button>
     <button onclick={signUp} disabled={busy}>Sign up</button>
   </div>
 
@@ -98,37 +98,36 @@
 
 <style>
   main {
-    font-family: system-ui, sans-serif;
     max-width: 420px;
-    margin: 2rem auto;
-    padding: 0 1rem;
+    margin: 3rem auto;
+    padding: 1.5rem;
+    background: var(--surface);
+    border: var(--border) solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: 6px 6px 0 var(--shadow);
   }
-  .hint {
-    color: #666;
+  h1 {
+    font-size: 1.8rem;
+    margin-bottom: 0.25rem;
   }
   label {
     display: block;
-    margin: 0.6rem 0;
+    margin: 0.85rem 0;
+    font-weight: 600;
   }
-  input {
+  label input {
     width: 100%;
-    padding: 0.45rem;
-    box-sizing: border-box;
+    margin-top: 0.3rem;
   }
   .row {
     display: flex;
-    gap: 0.5rem;
-    margin: 1rem 0;
+    gap: 0.6rem;
+    margin: 1.25rem 0 0.5rem;
   }
-  button {
-    padding: 0.5rem 0.9rem;
-  }
-  .ok {
-    color: #157f3d;
+  .row button {
+    flex: 1;
   }
   .err {
-    color: #b00020;
-    white-space: pre-wrap;
-    word-break: break-all;
+    overflow-wrap: anywhere;
   }
 </style>

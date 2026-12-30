@@ -100,7 +100,7 @@
             <option value={c.id}>{c.name}</option>
           {/each}
         </select>
-        <button type="submit" disabled={!qQuestion.trim()}>Add error</button>
+        <button class="primary" type="submit" disabled={!qQuestion.trim()}>Add error</button>
       </div>
       <textarea placeholder="Why was it wrong?" bind:value={qWhy}></textarea>
       <textarea placeholder="Correct method" bind:value={qMethod}></textarea>
@@ -145,25 +145,20 @@
 </main>
 
 <style>
-  h1 {
-    font-size: 1.4rem;
-    margin: 0 0 0.75rem;
-  }
   .add {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    border: 1px solid var(--border);
+    background: var(--surface);
+    border: var(--border) solid var(--ink);
     border-radius: var(--radius);
-    padding: 0.75rem;
-    margin-bottom: 1rem;
+    box-shadow: 4px 4px 0 var(--shadow);
+    padding: 0.85rem 1rem;
+    margin-bottom: 1.25rem;
   }
   .add textarea {
     width: 100%;
-    box-sizing: border-box;
     min-height: 2.4rem;
-    padding: 0.45rem;
-    font: inherit;
     resize: vertical;
   }
   .add-row {
@@ -173,18 +168,15 @@
   }
   .add-row select {
     flex: 1;
-    padding: 0.4rem;
   }
   .filter {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin: 0.5rem 0;
+    margin: 0.75rem 0;
     font-size: 0.9rem;
+    font-weight: 600;
     color: var(--muted);
-  }
-  .filter select {
-    padding: 0.3rem;
   }
   .list {
     list-style: none;
@@ -192,24 +184,27 @@
     margin: 0.5rem 0;
   }
   .list li {
-    border: 1px solid var(--border);
+    background: var(--surface);
+    border: var(--border) solid var(--ink);
     border-radius: var(--radius);
-    padding: 0.6rem 0.75rem;
-    margin: 0.5rem 0;
+    box-shadow: 3px 3px 0 var(--shadow);
+    padding: 0.7rem 0.85rem;
+    margin: 0.75rem 0;
   }
   .q {
-    font-weight: 600;
+    font-weight: 700;
   }
   .subj {
     color: var(--muted);
     font-size: 0.85rem;
-    margin: 0.1rem 0 0.3rem;
+    margin: 0.15rem 0 0.35rem;
   }
   .field {
     font-size: 0.9rem;
-    margin: 0.15rem 0;
+    margin: 0.2rem 0;
   }
   .field .label {
     color: var(--muted);
+    font-weight: 600;
   }
 </style>

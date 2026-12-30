@@ -264,21 +264,9 @@
 
 <style>
   main {
-    font-family: system-ui, sans-serif;
     max-width: 860px;
     margin: 1rem auto;
     padding: 0 1rem 3rem;
-  }
-  h1 {
-    font-size: 1.4rem;
-    margin: 0 0 0.75rem;
-  }
-  .hint {
-    color: #666;
-  }
-  .err {
-    color: #b00020;
-    white-space: pre-wrap;
   }
   .add-subject {
     display: flex;
@@ -286,45 +274,45 @@
     margin: 1rem 0;
     flex-wrap: wrap;
   }
-  .add-subject input {
-    padding: 0.45rem;
-  }
   .subject {
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    padding: 0.75rem;
-    margin: 0.75rem 0;
+    background: var(--surface);
+    border: var(--border) solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: 4px 4px 0 var(--shadow);
+    padding: 0.85rem 1rem;
+    margin: 1rem 0;
   }
   .subject-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
   }
   .subject-head h2 {
     margin: 0;
-    font-size: 1.1rem;
   }
   .exam {
-    color: #666;
+    color: var(--muted);
     font-weight: normal;
     font-size: 0.9rem;
   }
   .chapters {
     list-style: none;
     padding: 0;
-    margin: 0.5rem 0;
+    margin: 0.6rem 0;
   }
   .chapter {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.3rem 0;
+    padding: 0.35rem 0;
     flex-wrap: wrap;
   }
   .tick {
     width: 1.2rem;
     text-align: center;
-    color: #157f3d;
+    color: var(--success);
+    font-weight: 700;
   }
   .chapter .name {
     flex: 1 1 160px;
@@ -334,55 +322,41 @@
   .chapter .pyq {
     width: 5rem;
   }
+  .chapter input,
+  .chapter select {
+    padding: 0.3rem;
+  }
   .sep {
-    color: #666;
+    color: var(--muted);
   }
   .pct {
     min-width: 3rem;
     text-align: right;
     font-variant-numeric: tabular-nums;
-  }
-  .chapter input,
-  .chapter select {
-    padding: 0.3rem;
+    font-weight: 700;
   }
   .check {
     display: flex;
     align-items: center;
-    gap: 0.2rem;
+    gap: 0.25rem;
     font-size: 0.85rem;
+    font-weight: 600;
     white-space: nowrap;
   }
   .add-chapter {
     display: flex;
     gap: 0.5rem;
-    margin-top: 0.5rem;
+    margin-top: 0.6rem;
   }
   .add-chapter input {
     flex: 1;
-    padding: 0.4rem;
   }
   .paste {
-    margin-top: 0.5rem;
+    margin-top: 0.6rem;
   }
   .paste textarea {
     width: 100%;
-    box-sizing: border-box;
     min-height: 80px;
     margin: 0.4rem 0;
-  }
-  button {
-    padding: 0.4rem 0.7rem;
-    cursor: pointer;
-  }
-  .link {
-    background: none;
-    border: none;
-    color: #06c;
-    cursor: pointer;
-    padding: 0.2rem;
-  }
-  .danger {
-    color: #b00020;
   }
 </style>

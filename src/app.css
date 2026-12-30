@@ -1,63 +1,224 @@
-/* Ruby-Study global base + design tokens.
-   Component-scoped styles (Svelte <style>) layer on top and win where they set
-   the same properties, so the existing Login/Chapters screens are unaffected.
-   Voice/tone: neutral / functional (see PRODUCT.md). */
+/* Ruby-Study — neobrutalist design system.
+   Thick ink borders, hard offset shadows, bold saturated accents, heavy type.
+   Light + dark themes switch on [data-theme]; an inline script in index.html
+   sets data-theme before first paint, and src/lib/theme.ts owns the runtime
+   (system preference + live OS-theme tracking). Component-scoped <style>
+   blocks layer on top for screen-specific layout and win on equal terms. */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: hsl(359 14% 81%); /* Light — pale blush ground */
+  --surface: hsl(359 30% 93%); /* raised card, lighter blush */
+  --ink: hsl(359 45% 13%); /* near-black maroon: text + borders */
+  --muted: hsl(359 18% 32%); /* secondary text */
+  --accent: hsl(359 37% 56%); /* Main — dusty brick red (primary) */
+  --on-accent: hsl(359 50% 7%); /* near-black on red: readable + neobrutalist */
+  --highlight: hsl(221.5 37% 95%); /* Accent — pale ice blue */
+  --on-highlight: hsl(222 45% 15%); /* dark navy on pale blue */
+  --success: hsl(155 45% 28%); /* muted forest green (ticked) */
+  --warn: hsl(33 65% 32%); /* muted ochre (weak) */
+  --danger: hsl(359 72% 36%); /* deep red, distinct from Main */
+  --shadow: hsl(359 45% 13%); /* hard offset shadow = ink */
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: hsl(359 37% 21%); /* Dark — deep maroon ground */
+  --surface: hsl(359 30% 27%); /* card, lighter maroon */
+  --ink: hsl(359 20% 90%); /* pale blush: text + borders */
+  --muted: hsl(359 16% 68%); /* secondary text */
+  --accent: hsl(359 37% 56%); /* Main — same dusty red */
+  --on-accent: hsl(359 50% 7%); /* near-black on red */
+  --highlight: hsl(221.5 37% 95%); /* Accent — pale ice blue (pops on dark) */
+  --on-highlight: hsl(222 45% 15%); /* dark navy on pale blue */
+  --success: hsl(150 55% 60%); /* brighter green */
+  --warn: hsl(38 70% 62%); /* brighter ochre */
+  --danger: hsl(359 85% 66%); /* brighter red */
+  --shadow: hsl(359 45% 10%); /* deeper maroon shadow */
+}
 
 :root {
-  /* The app uses a light palette throughout; force light UA controls so they
-     never clash with it. (Dark mode is not part of v1.) */
-  color-scheme: light;
+  --border: 2px;
+  --radius: 10px;
+}
 
-  --text: #1a1a1a;
-  --muted: #666;
-  --border: #ddd;
-  --green: #157f3d;
-  --red: #b00020;
-  --blue: #06c;
-  --radius: 8px;
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  color: var(--text);
-  background: #fff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Shared page shell for the app screens (Today / Chapters / Errors / Settings). */
+/* Mono is for measurement — numbers, %, dates, tags — not decoration. */
+.mono {
+  font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", "Roboto Mono",
+    Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.5rem;
+}
+h1 {
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
 .container {
   max-width: 860px;
   margin: 1rem auto;
   padding: 0 1rem 3rem;
 }
 
+/* ---- Buttons: chunky, thick border, hard shadow, tactile press ---- */
 button {
-  padding: 0.4rem 0.7rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.85rem;
   cursor: pointer;
+  box-shadow: 3px 3px 0 var(--shadow);
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+@media (hover: hover) {
+  button:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--shadow);
+  }
+}
+button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--shadow);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
+/* Primary action = filled accent. */
+button.primary,
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Link-style button — no chrome, just a bold underlined affordance. */
 .link {
   background: none;
   border: none;
-  color: var(--blue);
-  cursor: pointer;
+  box-shadow: none;
   padding: 0.2rem;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: none;
 }
-
+.link:hover {
+  transform: none;
+  box-shadow: none;
+}
+.link:active {
+  transform: none;
+  box-shadow: none;
+  opacity: 0.7;
+}
 .danger {
-  color: var(--red);
+  color: var(--danger);
 }
 
+/* ---- Form controls ---- */
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.6rem;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+}
+
+/* ---- Card / section ---- */
+.card {
+  background: var(--surface);
+  border: var(--border) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 var(--shadow);
+  padding: 0.9rem 1rem;
+}
+
+/* ---- Text helpers ---- */
 .hint {
   color: var(--muted);
 }
-
 .err {
-  color: var(--red);
+  color: var(--danger);
+  font-weight: 600;
   white-space: pre-wrap;
 }
-
 .ok {
-  color: var(--green);
+  color: var(--success);
+  font-weight: 600;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
+}
+
+/* The single authored moment: honour reduced-motion by dropping the press
+   transform (the shadow state still communicates the press). */
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+  button:hover,
+  button:active {
+    transform: none;
+  }
 }

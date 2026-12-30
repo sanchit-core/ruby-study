@@ -4,6 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ruby-Study</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash. Mirrors
+      // src/lib/theme.ts; the module takes over (system listener, toggling)
+      // once the app boots.
+      (function () {
+        try {
+          var p = localStorage.getItem("ruby-study-theme");
+          if (p !== "light" && p !== "dark") p = "system";
+          var r =
+            p === "system"
+              ? window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light"
+              : p;
+          document.documentElement.setAttribute("data-theme", r);
+        } catch (e) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

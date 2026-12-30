@@ -99,7 +99,8 @@
 
 <style>
   .topnav {
-    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    border-bottom: 3px solid var(--ink);
   }
   .topnav-inner {
     max-width: 860px;
@@ -107,30 +108,46 @@
     padding: 0.6rem 1rem;
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 0.75rem;
     flex-wrap: wrap;
   }
   .brand {
-    font-weight: 700;
+    font-weight: 800;
+    font-size: 1.15rem;
+    letter-spacing: -0.01em;
   }
   .tabs {
     display: flex;
-    gap: 0.25rem;
+    gap: 0.35rem;
     flex: 1;
     flex-wrap: wrap;
   }
   .tab {
     background: none;
-    border: none;
-    padding: 0.3rem 0.6rem;
+    border: var(--border) solid transparent;
+    box-shadow: none;
+    padding: 0.3rem 0.7rem;
     color: var(--muted);
-    cursor: pointer;
-    border-radius: 6px;
+    font-weight: 700;
     font-size: 0.95rem;
+    border-radius: var(--radius);
+    transition: none;
+  }
+  @media (hover: hover) {
+    .tab:hover {
+      transform: none;
+      box-shadow: none;
+      color: var(--ink);
+    }
+  }
+  .tab:active {
+    transform: none;
+    box-shadow: none;
   }
   .tab.on {
-    color: var(--text);
-    background: #f0f0f0;
-    font-weight: 600;
+    color: var(--on-highlight);
+    background: var(--highlight);
+    border-color: var(--ink);
+    box-shadow: 2px 2px 0 var(--shadow);
   }
 </style>

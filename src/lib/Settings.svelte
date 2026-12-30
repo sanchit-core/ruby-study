@@ -10,6 +10,7 @@
     listSettings,
   } from "./db";
   import { runSync } from "./sync";
+  import { getPref, setPref, type ThemePref } from "./theme";
 
   let { userId }: { userId: string } = $props();
 
@@ -20,6 +21,7 @@
   let status = $state("");
   let lastSync = $state<string | null>(null);
   let syncing = $state(false);
+  let themePref = $state<ThemePref>("system");
 
   async function load() {
     error = "";
@@ -32,6 +34,7 @@
       board = b ?? "";
       target = String(t);
       lastSync = ls;
+      themePref = getPref();
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -42,6 +45,11 @@
   $effect(() => {
     load();
   });
+
+  function setTheme(pref: ThemePref) {
+    setPref(pref);
+    themePref = pref;
+  }
 
   async function saveSettings() {
     error = "";
@@ -139,7 +147,26 @@
         A chapter ticks when its PYQ % reaches this target and the one-shot and
         notes are done.
       </p>
-      <button onclick={saveSettings}>Save</button>
+      <button class="primary" onclick={saveSettings}>Save</button>
+    </section>
+
+    <section class="card">
+      <h2>Appearance</h2>
+      <p class="hint">How Ruby-Study looks. "System" follows your device theme.</p>
+      <div class="segmented">
+        <button
+          class={themePref === "light" ? "seg on" : "seg"}
+          onclick={() => setTheme("light")}>Light</button
+        >
+        <button
+          class={themePref === "dark" ? "seg on" : "seg"}
+          onclick={() => setTheme("dark")}>Dark</button
+        >
+        <button
+          class={themePref === "system" ? "seg on" : "seg"}
+          onclick={() => setTheme("system")}>System</button
+        >
+      </div>
     </section>
 
     <section class="card">
@@ -159,28 +186,52 @@
 </main>
 
 <style>
-  h1 {
-    font-size: 1.4rem;
-    margin: 0 0 0.75rem;
-  }
-  h2 {
-    font-size: 1.05rem;
-    margin: 0 0 0.5rem;
-  }
-  .card {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 0.75rem;
-    margin: 0.75rem 0;
-  }
   .field {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
-    margin: 0.5rem 0;
+    gap: 0.25rem;
+    margin: 0.6rem 0;
+    font-weight: 600;
   }
   .field input {
-    padding: 0.45rem;
     max-width: 22rem;
+    font-weight: 400;
+  }
+  .segmented {
+    display: inline-flex;
+    border: var(--border) solid var(--ink);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 3px 3px 0 var(--shadow);
+    margin-top: 0.25rem;
+  }
+  .seg {
+    background: var(--surface);
+    border: none;
+    border-right: var(--border) solid var(--ink);
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0.45rem 0.9rem;
+    font-weight: 700;
+    color: var(--muted);
+    transition: none;
+  }
+  .seg:last-child {
+    border-right: none;
+  }
+  @media (hover: hover) {
+    .seg:hover {
+      transform: none;
+      box-shadow: none;
+      color: var(--ink);
+    }
+  }
+  .seg:active {
+    transform: none;
+    box-shadow: none;
+  }
+  .seg.on {
+    background: var(--accent);
+    color: var(--on-accent);
   }
 </style>

@@ -182,16 +182,9 @@
 </main>
 
 <style>
-  h1 {
-    font-size: 1.4rem;
-    margin: 0 0 0.5rem;
-  }
-  h2 {
-    font-size: 1.05rem;
-    margin: 1.2rem 0 0.4rem;
-  }
   .next-exam {
     margin: 0.4rem 0;
+    font-weight: 600;
   }
   .queue {
     list-style: none;
@@ -199,8 +192,11 @@
     margin: 0.4rem 0;
   }
   .queue li {
-    padding: 0.5rem 0;
-    border-bottom: 1px solid var(--border);
+    padding: 0.6rem 0;
+    border-bottom: 2px solid var(--ink);
+  }
+  .queue li:last-child {
+    border-bottom: none;
   }
   .q-head {
     display: flex;
@@ -213,15 +209,16 @@
     align-items: center;
     gap: 0.4rem;
     flex-wrap: wrap;
-    margin-top: 0.35rem;
+    margin-top: 0.4rem;
   }
   .tick {
     color: var(--muted);
     width: 1.2rem;
     text-align: center;
+    font-weight: 700;
   }
   .q-name {
-    font-weight: 600;
+    font-weight: 700;
   }
   .q-subject {
     color: var(--muted);
@@ -235,13 +232,13 @@
   .check {
     display: flex;
     align-items: center;
-    gap: 0.2rem;
+    gap: 0.25rem;
     font-size: 0.85rem;
+    font-weight: 600;
     white-space: nowrap;
   }
   .pyq {
-    width: 5rem;
-    padding: 0.3rem;
+    width: 4.5rem;
   }
   .sep {
     color: var(--muted);
@@ -250,15 +247,9 @@
     min-width: 3rem;
     text-align: right;
     font-variant-numeric: tabular-nums;
-  }
-  .badge {
-    font-size: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 0.05rem 0.5rem;
+    font-weight: 700;
   }
   .badge.weak {
-    color: var(--red);
-    border-color: var(--red);
+    color: var(--warn);
   }
 </style>
