@@ -92,18 +92,28 @@
         addError();
       }}
     >
-      <textarea placeholder="Question — what went wrong?" bind:value={qQuestion}></textarea>
-      <div class="add-row">
-        <select bind:value={qChapter} aria-label="Chapter (optional)">
-          <option value="">— no chapter —</option>
+      <label class="field">
+        <span class="field-label">Question</span>
+        <textarea bind:value={qQuestion}></textarea>
+      </label>
+      <label class="field">
+        <span class="field-label">Chapter (optional)</span>
+        <select bind:value={qChapter}>
+          <option value="">— none —</option>
           {#each chapters as c (c.id)}
             <option value={c.id}>{c.name}</option>
           {/each}
         </select>
-        <button class="primary" type="submit" disabled={!qQuestion.trim()}>Add error</button>
-      </div>
-      <textarea placeholder="Why was it wrong?" bind:value={qWhy}></textarea>
-      <textarea placeholder="Correct method" bind:value={qMethod}></textarea>
+      </label>
+      <label class="field">
+        <span class="field-label">Why wrong</span>
+        <textarea bind:value={qWhy}></textarea>
+      </label>
+      <label class="field">
+        <span class="field-label">Correct method</span>
+        <textarea bind:value={qMethod}></textarea>
+      </label>
+      <button class="primary" type="submit" disabled={!qQuestion.trim()}>Add error</button>
     </form>
 
     {#if errors.length === 0}
@@ -161,13 +171,8 @@
     min-height: 2.4rem;
     resize: vertical;
   }
-  .add-row {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-  }
-  .add-row select {
-    flex: 1;
+  .add select {
+    width: 100%;
   }
   .filter {
     display: flex;

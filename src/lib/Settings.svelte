@@ -136,11 +136,11 @@
     <section class="card">
       <h2>Study</h2>
       <label class="field">
-        Board
+        <span class="field-label">Board</span>
         <input type="text" placeholder="Optional" bind:value={board} />
       </label>
       <label class="field">
-        Target PYQ score %
+        <span class="field-label">Target PYQ score %</span>
         <input type="number" min="1" max="100" bind:value={target} />
       </label>
       <p class="hint">

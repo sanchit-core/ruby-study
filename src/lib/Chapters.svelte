@@ -152,8 +152,14 @@
   {#if error}<p class="err">{error}</p>{/if}
   {#if loading}<p>Loading…</p>{:else}
     <section class="add-subject">
-      <input placeholder="New subject name" bind:value={newSubjectName} />
-      <input type="date" bind:value={newSubjectExam} title="Exam date (optional)" />
+      <label class="field grow">
+        <span class="field-label">Subject name</span>
+        <input bind:value={newSubjectName} />
+      </label>
+      <label class="field">
+        <span class="field-label">Exam date</span>
+        <input type="date" bind:value={newSubjectExam} />
+      </label>
       <button class="primary" onclick={addSubject}>Add subject</button>
     </section>
 
@@ -179,13 +185,15 @@
                 value={ch.name}
                 onblur={(e) => saveField(ch, "name", e.currentTarget.value)}
               />
-              <input
-                class="marks"
-                type="number"
-                placeholder="marks"
-                value={ch.marks_weightage ?? ""}
-                onchange={(e) => saveField(ch, "marks_weightage", numOrNull(e.currentTarget))}
-              />
+              <label class="field">
+                <span class="field-label">Marks</span>
+                <input
+                  class="marks"
+                  type="number"
+                  value={ch.marks_weightage ?? ""}
+                  onchange={(e) => saveField(ch, "marks_weightage", numOrNull(e.currentTarget))}
+                />
+              </label>
               <select
                 value={ch.strength ?? "not_started"}
                 onchange={(e) => saveField(ch, "strength", e.currentTarget.value)}
@@ -210,25 +218,30 @@
                 />
                 notes
               </label>
-              <input
-                class="pyq"
-                type="number"
-                placeholder="correct"
-                min="0"
-                value={ch.pyq_correct ?? ""}
-                onchange={(e) => savePyq(ch, numOrNull(e.currentTarget), ch.pyq_total)}
-              />
-              <span class="sep">/</span>
-              <input
-                class="pyq"
-                type="number"
-                placeholder="total"
-                min="0"
-                value={ch.pyq_total ?? ""}
-                onchange={(e) => savePyq(ch, ch.pyq_correct, numOrNull(e.currentTarget))}
-              />
-              <span class="pct" title="PYQ % = correct / total × 100">
-                {ch.pyq_score !== null ? Math.round(ch.pyq_score) + "%" : "—"}
+              <span class="field">
+                <span class="field-label">PYQ correct / total</span>
+                <span class="pyq-inline">
+                  <input
+                    class="pyq"
+                    type="number"
+                    aria-label="PYQ correct"
+                    min="0"
+                    value={ch.pyq_correct ?? ""}
+                    onchange={(e) => savePyq(ch, numOrNull(e.currentTarget), ch.pyq_total)}
+                  />
+                  <span class="sep">/</span>
+                  <input
+                    class="pyq"
+                    type="number"
+                    aria-label="PYQ total"
+                    min="0"
+                    value={ch.pyq_total ?? ""}
+                    onchange={(e) => savePyq(ch, ch.pyq_correct, numOrNull(e.currentTarget))}
+                  />
+                  <span class="pct" title="PYQ % = correct / total × 100">
+                    {ch.pyq_score !== null ? Math.round(ch.pyq_score) + "%" : "—"}
+                  </span>
+                </span>
               </span>
               <input
                 class="rev"
@@ -242,11 +255,13 @@
         </ul>
 
         <div class="add-chapter">
-          <input
-            placeholder="New chapter name"
-            bind:value={newChapterName[s.id]}
-            onkeydown={(e) => e.key === "Enter" && addChapter(s.id)}
-          />
+          <label class="field grow">
+            <span class="field-label">Chapter name</span>
+            <input
+              bind:value={newChapterName[s.id]}
+              onkeydown={(e) => e.key === "Enter" && addChapter(s.id)}
+            />
+          </label>
           <button onclick={() => addChapter(s.id)}>Add</button>
         </div>
         <details class="paste">
@@ -273,6 +288,7 @@
     gap: 0.5rem;
     margin: 1rem 0;
     flex-wrap: wrap;
+    align-items: flex-end;
   }
   .subject {
     background: var(--surface);
@@ -347,9 +363,7 @@
     display: flex;
     gap: 0.5rem;
     margin-top: 0.6rem;
-  }
-  .add-chapter input {
-    flex: 1;
+    align-items: flex-end;
   }
   .paste {
     margin-top: 0.6rem;

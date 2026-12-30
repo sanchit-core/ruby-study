@@ -153,25 +153,30 @@
                 />
                 notes
               </label>
-              <input
-                class="pyq"
-                type="number"
-                placeholder="correct"
-                min="0"
-                value={c.pyq_correct ?? ""}
-                onchange={(e) => savePyq(c, numOrNull(e.currentTarget), c.pyq_total)}
-              />
-              <span class="sep">/</span>
-              <input
-                class="pyq"
-                type="number"
-                placeholder="total"
-                min="0"
-                value={c.pyq_total ?? ""}
-                onchange={(e) => savePyq(c, c.pyq_correct, numOrNull(e.currentTarget))}
-              />
-              <span class="pct" title="PYQ % = correct / total × 100">
-                {c.pyq_score !== null ? Math.round(c.pyq_score) + "%" : "—"}
+              <span class="field">
+                <span class="field-label">PYQ correct / total</span>
+                <span class="pyq-inline">
+                  <input
+                    class="pyq"
+                    type="number"
+                    aria-label="PYQ correct"
+                    min="0"
+                    value={c.pyq_correct ?? ""}
+                    onchange={(e) => savePyq(c, numOrNull(e.currentTarget), c.pyq_total)}
+                  />
+                  <span class="sep">/</span>
+                  <input
+                    class="pyq"
+                    type="number"
+                    aria-label="PYQ total"
+                    min="0"
+                    value={c.pyq_total ?? ""}
+                    onchange={(e) => savePyq(c, c.pyq_correct, numOrNull(e.currentTarget))}
+                  />
+                  <span class="pct" title="PYQ % = correct / total × 100">
+                    {c.pyq_score !== null ? Math.round(c.pyq_score) + "%" : "—"}
+                  </span>
+                </span>
               </span>
             </div>
           </li>

@@ -177,6 +177,29 @@ input[type="radio"] {
   accent-color: var(--accent);
 }
 
+/* Field: a small label sits above the control instead of a cramped in-field
+   placeholder (placeholders vanish on input and read low-contrast). */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.field-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+/* Keeps a grouped row of controls (e.g. PYQ correct / total / %) on one line
+   beneath its label. */
+.pyq-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.grow {
+  flex: 1;
+}
+
 /* ---- Card / section ---- */
 .card {
   background: var(--surface);

@@ -83,9 +83,18 @@
   <h1>Ruby-Study</h1>
   <p class="hint">Sign in to your study tracker.</p>
 
-  <label>email <input bind:value={email} type="email" autocomplete="username" /></label>
-  <label>password <input bind:value={password} type="password" autocomplete="current-password" /></label>
-  <label>name (for sign-up) <input bind:value={name} /></label>
+  <label class="field">
+    <span class="field-label">Email</span>
+    <input bind:value={email} type="email" autocomplete="username" />
+  </label>
+  <label class="field">
+    <span class="field-label">Password</span>
+    <input bind:value={password} type="password" autocomplete="current-password" />
+  </label>
+  <label class="field">
+    <span class="field-label">Name (for sign-up)</span>
+    <input bind:value={name} />
+  </label>
 
   <div class="row">
     <button class="primary" onclick={signIn} disabled={busy}>Sign in</button>
@@ -110,14 +119,11 @@
     font-size: 1.8rem;
     margin-bottom: 0.25rem;
   }
-  label {
-    display: block;
-    margin: 0.85rem 0;
-    font-weight: 600;
+  .field {
+    margin-bottom: 0.85rem;
   }
-  label input {
+  .field input {
     width: 100%;
-    margin-top: 0.3rem;
   }
   .row {
     display: flex;
