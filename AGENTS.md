@@ -9,6 +9,15 @@ separate accounts, RLS keeps data apart. Android / Linux / Windows.
 - Local SQLite via `tauri-plugin-sql` (source of truth the UI reads/writes)
 - Neon Postgres + Neon Data API + Neon Auth (Managed Better Auth) for sync
 - Vitest for tests; GitHub Actions for builds
+- **Prod webview origin**: the built UI is served from `http://localhost:<random-port>`
+  by `tauri-plugin-localhost`, NOT the `tauri://localhost` custom scheme. Neon Auth
+  only trusts http(s) origins and rejects `tauri://` with "Invalid origin" (and a
+  custom scheme can't be whitelisted as a trusted domain). The window is therefore
+  created programmatically in `src-tauri/src/lib.rs` (removed from `tauri.conf.json`),
+  and the `default` capability grants IPC to that origin via `remote.urls`
+  (`http://localhost:*`). `tauri dev` is unchanged (still the Vite dev server).
+  Neon fetches still route through `@tauri-apps/plugin-http` (Rust), see
+  `src/lib/tauriFetchSetup.ts`.
 
 ## Commands
 ```
