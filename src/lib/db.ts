@@ -88,6 +88,11 @@ export async function deleteSubject(id: string): Promise<void> {
     "UPDATE subjects SET deleted = 1, updated_at = $1, dirty = 1 WHERE id = $2",
     [now(), id],
   );
+  // Cascade: soft-delete the subject's chapters too, so they don't linger.
+  await db.execute(
+    "UPDATE chapters SET deleted = 1, updated_at = $1, dirty = 1 WHERE subject_id = $2 AND deleted = 0",
+    [now(), id],
+  );
   emitLocalChange();
 }
 

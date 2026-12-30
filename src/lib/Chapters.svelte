@@ -164,7 +164,7 @@
   {#if loading}<p>Loading…</p>{:else}
     <section class="add-subject">
       <input placeholder="New subject name" bind:value={newSubjectName} />
-      <input placeholder="Exam date (optional)" bind:value={newSubjectExam} />
+      <input type="date" bind:value={newSubjectExam} title="Exam date (optional)" />
       <button onclick={addSubject}>Add subject</button>
     </section>
 
