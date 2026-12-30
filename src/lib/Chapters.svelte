@@ -14,7 +14,7 @@
   import { isTicked, pyqPercent } from "./derive";
   import type { Chapter, Subject } from "./types";
 
-  let { userId, onSignOut }: { userId: string; onSignOut: () => void } = $props();
+  let { userId }: { userId: string } = $props();
 
   let subjects = $state<Subject[]>([]);
   let chapters = $state<Chapter[]>([]);
@@ -147,10 +147,7 @@
 </script>
 
 <main>
-  <header>
-    <h1>Chapters</h1>
-    <button class="link" onclick={onSignOut}>Sign out</button>
-  </header>
+  <h1>Chapters</h1>
 
   {#if error}<p class="err">{error}</p>{/if}
   {#if loading}<p>Loading…</p>{:else}
@@ -272,10 +269,9 @@
     margin: 1rem auto;
     padding: 0 1rem 3rem;
   }
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 0.75rem;
   }
   .hint {
     color: #666;

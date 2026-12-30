@@ -253,6 +253,17 @@ export async function getSetting(
   return rows[0]?.value ?? null;
 }
 
+/** All of a user's settings as key/value pairs (used by the JSON export). */
+export async function listSettings(
+  userId: string,
+): Promise<{ key: string; value: string | null }[]> {
+  const db = await getDb();
+  return db.select<{ key: string; value: string | null }[]>(
+    "SELECT key, value FROM settings WHERE user_id = $1 AND deleted = 0",
+    [userId],
+  );
+}
+
 export async function setSetting(
   userId: string,
   key: string,
