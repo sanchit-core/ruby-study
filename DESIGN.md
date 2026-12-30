@@ -1,34 +1,58 @@
 # DESIGN — Ruby-Study
 
-Neobrutalist design system: thick ink borders, hard offset shadows, bold
-saturated color, heavy type, and a tactile "press" on every control. Light and
-dark themes plus a system-follow option. The resolved theme is set as
-`data-theme` on `<html>` before first paint (inline script in `index.html`) and
-managed at runtime by `src/lib/theme.ts`; tokens live in `src/app.css`.
+Neobrutalist design system: thick ink borders, hard offset shadows, bold color,
+heavy type, and a tactile "press" on every control. Light + dark themes plus a
+system-follow option. The resolved theme is set as `data-theme` on `<html>`
+before first paint (inline script in `index.html`) and managed at runtime by
+`src/lib/theme.ts`; all tokens live in `src/app.css`.
 
 ## Palette
 
-User-chosen base — a red family with one cool ice-blue accent. The grounds are
-red-tinted, so the whole app carries a warm ambiance.
+Built on a user-supplied scale — a dusty-red family with one teal accent. The
+tint (light) and shade (dark) scales drive each theme's surfaces and ink, so
+both modes stay inside the same warm/red family.
 
-| Role | Light | Dark | Source |
+**Base (user-specified):**
+
+| Role | Value | Use |
+| --- | --- | --- |
+| Main | `#b86567` | dusty brick red — primary actions, brand |
+| Accent | `#65b8b7` | teal — active nav tab, secondary highlight |
+
+- **Tints** (light scale): `#f7eeee` `#e2c5c6` `#caa0a1` `#b07d7e` `#8f6162`
+- **Shades** (dark scale): `#9d484a` `#7e3a3b` `#5e2b2c` `#3f1d1d` `#1f0e0f`
+
+**Theme mapping:**
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--bg` ground | `#e2c5c6` (tint) | `#3f1d1d` (shade) |
+| `--surface` card | `#f7eeee` (lightest tint) | `#5e2b2c` (shade) |
+| `--ink` text + borders | `#3f1d1d` (shade) | `#f7eeee` (tint) |
+| `--muted` | `#7e3a3b` (shade) | `#caa0a1` (tint) |
+| `--accent` | `#b86567` | `#b86567` |
+| `--on-accent` | `#1f0e0f` | `#1f0e0f` |
+| `--highlight` | `#65b8b7` | `#65b8b7` |
+| `--on-highlight` | `#103938` | `#103938` |
+| `--shadow` | `#3f1d1d` | `#1f0e0f` |
+
+**Derived semantic colors** (functional, not brand). Main and Accent are
+mid-tone, so they work as *fills* but not as small *text* on the ground;
+success / warn / danger therefore get accessible per-mode variants. Every
+foreground/background pair is verified ≥ 4.5:1 (WCAG AA) in both themes:
+
+| Token | Light | Dark | Meaning |
 | --- | --- | --- | --- |
-| Ground `--bg` | `hsl(359 14% 81%)` pale blush | `hsl(359 37% 21%)` deep maroon | user "Light" / "Dark" |
-| Primary `--accent` | `hsl(359 37% 56%)` dusty brick red | same | user "Main" |
-| Highlight `--highlight` | `hsl(221.5 37% 95%)` pale ice blue | same | user "Accent" |
+| `--success` | `#2a5f45` | `#6fcf97` | ticked / done (green) |
+| `--warn` | `#6a4d13` | `#e0b457` | weak / caution (ochre) |
+| `--danger` | `#96333a` | `#e57376` | delete / errors (deep red, distinct from Main) |
 
-Derived to support the base and stay accessible:
+Accessibility notes:
 
-- `--surface` — card fill: lighter blush (light) / lighter maroon (dark).
-- `--ink` — text + borders: near-black maroon (light) / pale blush (dark).
-- `--muted` — secondary text, kept ≥4.5:1 on the ground.
-- `--on-accent` — near-black. White fails contrast on the mid-tone red; black
-  passes and reads more neobrutalist anyway.
-- `--on-highlight` — dark navy on the pale blue.
-- Semantic — `--success` green (ticked), `--warn` ochre (weak), `--danger` deep
-  red (delete / errors). Danger is deliberately deeper and more saturated than
-  the Main red so a primary action and a destructive one never read the same.
-- `--shadow` — the ink color (light) / deeper maroon (dark) for hard offsets.
+- `--on-accent` is near-black: white fails contrast on the mid-tone red
+  `#b86567`; near-black passes (~4.5:1) and reads more neobrutalist.
+- Links use `--ink`, not red — red text on the light ground is too low-contrast.
+  Red is carried by the buttons/brand and the red-tinted grounds.
 
 ## Theming
 
@@ -47,12 +71,13 @@ Derived to support the base and stay accessible:
 
 - **Buttons** — thick `--ink` border, hard `3px 3px 0` shadow, bold. The
   signature interaction is the press: `:active` shifts the control onto its
-  shadow (`translate(2px,2px)`, shadow collapses to `1px`), ~60ms. `button.primary`
-  fills `--accent`. Hover lifts 1px on hover-capable pointers only.
+  shadow (`translate(2px,2px)`, shadow collapses to `1px`), ~60ms.
+  `button.primary` fills `--accent` (red) with near-black text. Hover lifts 1px
+  on hover-capable pointers only.
 - **Cards** (`.card`, `.subject`, error items) — `--surface` fill, thick border,
   `4px 4px 0` shadow, `--radius` 10px.
 - **Nav** — surface bar, 3px ink bottom border; the active tab fills
-  `--highlight` (ice blue) with navy text + border/shadow.
+  `--highlight` (teal) with dark-teal text + border/shadow.
 - **Inputs** — thick border, surface fill, `--accent` focus ring; checkboxes use
   `accent-color: --accent`.
 - **Badges** — uppercase, 2px currentColor border, pill.

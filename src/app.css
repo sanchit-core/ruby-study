@@ -8,34 +8,34 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --bg: hsl(359 14% 81%); /* Light — pale blush ground */
-  --surface: hsl(359 30% 93%); /* raised card, lighter blush */
-  --ink: hsl(359 45% 13%); /* near-black maroon: text + borders */
-  --muted: hsl(359 18% 32%); /* secondary text */
-  --accent: hsl(359 37% 56%); /* Main — dusty brick red (primary) */
-  --on-accent: hsl(359 50% 7%); /* near-black on red: readable + neobrutalist */
-  --highlight: hsl(221.5 37% 95%); /* Accent — pale ice blue */
-  --on-highlight: hsl(222 45% 15%); /* dark navy on pale blue */
-  --success: hsl(155 45% 28%); /* muted forest green (ticked) */
-  --warn: hsl(33 65% 32%); /* muted ochre (weak) */
-  --danger: hsl(359 72% 36%); /* deep red, distinct from Main */
-  --shadow: hsl(359 45% 13%); /* hard offset shadow = ink */
+  --bg: #e2c5c6; /* tint — light pink ground */
+  --surface: #f7eeee; /* lightest tint — raised card */
+  --ink: #3f1d1d; /* shade — near-black maroon: text + borders */
+  --muted: #7e3a3b; /* shade — secondary text */
+  --accent: #b86567; /* Main — dusty brick red */
+  --on-accent: #1f0e0f; /* shade — near-black on red (readable) */
+  --highlight: #65b8b7; /* Accent — teal */
+  --on-highlight: #103938; /* dark teal on teal */
+  --success: #2a5f45; /* forest green (ticked) */
+  --warn: #6a4d13; /* dark ochre (weak) — deepened for contrast on the ground */
+  --danger: #96333a; /* deep saturated red — distinct from Main + muted */
+  --shadow: #3f1d1d; /* hard offset shadow = ink */
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: hsl(359 37% 21%); /* Dark — deep maroon ground */
-  --surface: hsl(359 30% 27%); /* card, lighter maroon */
-  --ink: hsl(359 20% 90%); /* pale blush: text + borders */
-  --muted: hsl(359 16% 68%); /* secondary text */
-  --accent: hsl(359 37% 56%); /* Main — same dusty red */
-  --on-accent: hsl(359 50% 7%); /* near-black on red */
-  --highlight: hsl(221.5 37% 95%); /* Accent — pale ice blue (pops on dark) */
-  --on-highlight: hsl(222 45% 15%); /* dark navy on pale blue */
-  --success: hsl(150 55% 60%); /* brighter green */
-  --warn: hsl(38 70% 62%); /* brighter ochre */
-  --danger: hsl(359 85% 66%); /* brighter red */
-  --shadow: hsl(359 45% 10%); /* deeper maroon shadow */
+  --bg: #3f1d1d; /* shade — deep maroon ground */
+  --surface: #5e2b2c; /* shade — card, lighter maroon */
+  --ink: #f7eeee; /* tint — near-white: text + borders */
+  --muted: #caa0a1; /* tint — secondary text */
+  --accent: #b86567; /* Main — same dusty red */
+  --on-accent: #1f0e0f; /* shade — near-black on red */
+  --highlight: #65b8b7; /* Accent — teal (pops on dark) */
+  --on-highlight: #103938; /* dark teal on teal */
+  --success: #6fcf97; /* brighter green */
+  --warn: #e0b457; /* brighter ochre */
+  --danger: #e57376; /* brighter red */
+  --shadow: #1f0e0f; /* deepest shade — hard shadow */
 }
 
 :root {
