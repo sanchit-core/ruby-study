@@ -8,19 +8,20 @@
     updateChapter,
     deleteChapter,
     deleteSubject,
+    getTargetScore,
     type ChapterInput,
   } from "./db";
+  import { isTicked, pyqPercent } from "./derive";
   import type { Chapter, Subject } from "./types";
 
   let { userId, onSignOut }: { userId: string; onSignOut: () => void } = $props();
-
-  // Default target for the derived "ticked" rule. Editable in Settings (Phase 4).
-  const TARGET = 60;
 
   let subjects = $state<Subject[]>([]);
   let chapters = $state<Chapter[]>([]);
   let loading = $state(true);
   let error = $state("");
+  // PYQ target % for the derived tick rule; loaded from Settings (default 60).
+  let target = $state(60);
 
   let newSubjectName = $state("");
   let newSubjectExam = $state("");
@@ -30,9 +31,14 @@
   async function load() {
     error = "";
     try {
-      const [s, c] = await Promise.all([listSubjects(userId), listChapters(userId)]);
+      const [s, c, t] = await Promise.all([
+        listSubjects(userId),
+        listChapters(userId),
+        getTargetScore(userId),
+      ]);
       subjects = s;
       chapters = c;
+      target = t;
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
@@ -48,17 +54,6 @@
     return chapters.filter((c) => c.subject_id === subjectId);
   }
 
-  // Complete/ticked only when ALL THREE hold: one-shot done, notes done, and
-  // PYQ score at or above the target. Still derived — never stored.
-  function isTicked(ch: Chapter): boolean {
-    return (
-      ch.one_shot_done === 1 &&
-      ch.notes_done === 1 &&
-      ch.pyq_score !== null &&
-      ch.pyq_score >= TARGET
-    );
-  }
-
   function numOrNull(input: HTMLInputElement): number | null {
     return input.value === "" ? null : Number(input.value);
   }
@@ -66,10 +61,7 @@
   // PYQ% is derived from the raw counts: (correct / total) * 100.
   // Null when total is 0 or empty (avoids divide-by-zero; chapter stays unticked).
   async function savePyq(ch: Chapter, correct: number | null, total: number | null) {
-    const score =
-      correct !== null && total !== null && total > 0
-        ? (correct / total) * 100
-        : null;
+    const score = pyqPercent(correct, total);
     try {
       await updateChapter(ch.id, {
         pyq_correct: correct,
@@ -182,8 +174,8 @@
         <ul class="chapters">
           {#each chaptersFor(s.id) as ch (ch.id)}
             <li class="chapter">
-              <span class="tick" title={isTicked(ch) ? "Ticked" : "Not ticked"}>
-                {isTicked(ch) ? "✓" : "○"}
+              <span class="tick" title={isTicked(ch, target) ? "Ticked" : "Not ticked"}>
+                {isTicked(ch, target) ? "✓" : "○"}
               </span>
               <input
                 class="name"

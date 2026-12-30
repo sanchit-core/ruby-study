@@ -1,5 +1,5 @@
 import Database from "@tauri-apps/plugin-sql";
-import type { Chapter, Subject } from "./types";
+import type { Chapter, ErrorRow, Subject } from "./types";
 import { emitLocalChange } from "./syncBus";
 
 // Local SQLite is the device source of truth. The connection string is relative
@@ -229,6 +229,146 @@ export async function deleteChapter(id: string): Promise<void> {
   const db = await getDb();
   await db.execute(
     "UPDATE chapters SET deleted = 1, updated_at = $1, dirty = 1 WHERE id = $2",
+    [now(), id],
+  );
+  emitLocalChange();
+}
+
+// ----------------------------- Settings -----------------------------
+// Key/value per user (board, target_score, last_sync_at, ...). Sync already
+// uses this table for the last_sync_at cursor; the Settings screen adds the
+// user-facing keys. UNIQUE(user_id, key) makes these true upserts.
+
+export const DEFAULT_TARGET = 60;
+
+export async function getSetting(
+  userId: string,
+  key: string,
+): Promise<string | null> {
+  const db = await getDb();
+  const rows = await db.select<{ value: string | null }[]>(
+    "SELECT value FROM settings WHERE user_id = $1 AND key = $2 AND deleted = 0",
+    [userId, key],
+  );
+  return rows[0]?.value ?? null;
+}
+
+export async function setSetting(
+  userId: string,
+  key: string,
+  value: string | null,
+): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    `INSERT INTO settings (id, user_id, key, value, updated_at, deleted, dirty)
+     VALUES ($1, $2, $3, $4, $5, 0, 1)
+     ON CONFLICT(user_id, key) DO UPDATE SET
+       value = excluded.value,
+       updated_at = excluded.updated_at,
+       deleted = 0,
+       dirty = 1`,
+    [crypto.randomUUID(), userId, key, value, now()],
+  );
+  emitLocalChange();
+}
+
+/**
+ * The student's PYQ target score %, used by the derived tick rule. Falls back
+ * to DEFAULT_TARGET when unset/invalid. This is a default the Settings screen
+ * can change — PRODUCT.md forbids hardcoding a pass mark as a rule.
+ */
+export async function getTargetScore(userId: string): Promise<number> {
+  const raw = await getSetting(userId, "target_score");
+  const n = raw !== null ? Number(raw) : Number.NaN;
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_TARGET;
+}
+
+// ----------------------------- Errors -----------------------------
+
+export interface ErrorInput {
+  chapter_id?: string | null;
+  question?: string | null;
+  why_wrong?: string | null;
+  correct_method?: string | null;
+}
+
+export async function listErrors(userId: string): Promise<ErrorRow[]> {
+  const db = await getDb();
+  return db.select<ErrorRow[]>(
+    "SELECT * FROM errors WHERE user_id = $1 AND deleted = 0 ORDER BY updated_at DESC",
+    [userId],
+  );
+}
+
+export async function createError(
+  userId: string,
+  input: ErrorInput,
+): Promise<ErrorRow> {
+  const db = await getDb();
+  const row: ErrorRow = {
+    id: crypto.randomUUID(),
+    user_id: userId,
+    chapter_id: input.chapter_id ?? null,
+    question: input.question ?? null,
+    why_wrong: input.why_wrong ?? null,
+    correct_method: input.correct_method ?? null,
+    updated_at: now(),
+    deleted: 0,
+    dirty: 1,
+  };
+  await db.execute(
+    `INSERT INTO errors (id, user_id, chapter_id, question, why_wrong,
+       correct_method, updated_at, deleted, dirty)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 0, 1)`,
+    [
+      row.id,
+      row.user_id,
+      row.chapter_id,
+      row.question,
+      row.why_wrong,
+      row.correct_method,
+      row.updated_at,
+    ],
+  );
+  emitLocalChange();
+  return row;
+}
+
+const ERROR_COLUMNS = [
+  "chapter_id",
+  "question",
+  "why_wrong",
+  "correct_method",
+] as const;
+
+export async function updateError(id: string, patch: ErrorInput): Promise<void> {
+  const db = await getDb();
+  const sets: string[] = [];
+  const vals: unknown[] = [];
+  let i = 1;
+  for (const key of ERROR_COLUMNS) {
+    if (key in patch) {
+      sets.push(`${key} = $${i}`);
+      vals.push((patch as Record<string, unknown>)[key] ?? null);
+      i++;
+    }
+  }
+  if (sets.length === 0) return;
+  sets.push(`updated_at = $${i}`);
+  vals.push(now());
+  i++;
+  sets.push("dirty = 1");
+  await db.execute(`UPDATE errors SET ${sets.join(", ")} WHERE id = $${i}`, [
+    ...vals,
+    id,
+  ]);
+  emitLocalChange();
+}
+
+export async function deleteError(id: string): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    "UPDATE errors SET deleted = 1, updated_at = $1, dirty = 1 WHERE id = $2",
     [now(), id],
   );
   emitLocalChange();

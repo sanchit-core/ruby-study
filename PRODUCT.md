@@ -88,8 +88,10 @@ Better Auth), Vitest, GitHub Actions.
 ## Brand Commitments
 
 - Name: **Ruby-Study**.
-- Voice/tone: **open decision** — not yet set (encouraging study-coach vs
-  neutral/functional). Record before writing UI copy.
+- Voice/tone: **neutral / functional** (decided 2026-12-30). Clear and direct —
+  "Chapters", "3 due today", "Next: Electrostatics (weak, 25 marks)". Matches
+  the small-and-fast principle and the existing Login/Chapters screens; no
+  coach-style encouragement or exclamation.
 
 ## Evidence on Hand
 
