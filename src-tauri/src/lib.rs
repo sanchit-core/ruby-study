@@ -21,6 +21,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_http::init())
         .plugin(
             SqlBuilder::default()
                 .add_migrations("sqlite:rubystudy.db", migrations)
