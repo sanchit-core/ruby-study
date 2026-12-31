@@ -415,10 +415,12 @@
   .check {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    font-size: 0.85rem;
-    font-weight: 600;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 700;
     white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
   }
   .add-chapter {
     display: flex;

@@ -172,7 +172,43 @@ textarea:focus-visible {
   color: var(--muted);
   opacity: 1;
 }
-input[type="checkbox"],
+/* Checkboxes: a native ~13px glyph looks out of place beside 3px-bordered
+   controls, so draw a chunky one — thick border, hard shadow, red fill +
+   drawn check when on, same press as buttons. */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-content: center;
+  border: var(--border) solid var(--ink);
+  border-radius: 5px;
+  background: var(--surface);
+  box-shadow: 2px 2px 0 var(--shadow);
+  cursor: pointer;
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+input[type="checkbox"]:checked {
+  background: var(--accent);
+}
+input[type="checkbox"]::before {
+  content: "";
+  width: 0.72em;
+  height: 0.72em;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  transform: scale(0);
+  background: var(--on-accent);
+}
+input[type="checkbox"]:checked::before {
+  transform: scale(1);
+}
+input[type="checkbox"]:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--shadow);
+}
 input[type="radio"] {
   accent-color: var(--accent);
 }
@@ -237,11 +273,13 @@ input[type="radio"] {
 /* The single authored moment: honour reduced-motion by dropping the press
    transform (the shadow state still communicates the press). */
 @media (prefers-reduced-motion: reduce) {
-  button {
+  button,
+  input[type="checkbox"] {
     transition: none;
   }
   button:hover,
-  button:active {
+  button:active,
+  input[type="checkbox"]:active {
     transform: none;
   }
 }
