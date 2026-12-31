@@ -160,7 +160,8 @@
 
   // Reorder within the subject: swap sort_order with the neighbour. Both rows
   // go through the normal dirty-write path, so the new order syncs to other
-  // devices (push dirty → pull latest-wins).
+  // devices (push dirty → pull latest-wins). Used by the keyboard path on the
+  // grip; mouse/touch users drag.
   async function moveChapter(ch: Chapter, dir: -1 | 1) {
     const list = chaptersFor(ch.subject_id);
     const idx = list.findIndex((c) => c.id === ch.id);
@@ -174,7 +175,55 @@
       error = e instanceof Error ? e.message : String(e);
     }
   }
+
+  // Drag-and-drop reorder. The grip ARMS the drag (so the inputs inside a row
+  // stay selectable/text-editable), dragover live-reorders the preview, and
+  // dragend persists sequential ranks for the open subject — only rows whose
+  // rank actually changed are written, through the normal dirty path.
+  let dragId = $state<string | null>(null);
+  let dragArmed = $state(false);
+
+  function onDragStart(e: DragEvent, ch: Chapter) {
+    dragId = ch.id;
+    e.dataTransfer?.setData("text/plain", ch.id);
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+  }
+
+  function onDragOver(e: DragEvent, ch: Chapter) {
+    e.preventDefault(); // required to allow the drop
+    if (!dragId || dragId === ch.id) return;
+    const from = chapters.findIndex((c) => c.id === dragId);
+    const toRaw = chapters.findIndex((c) => c.id === ch.id);
+    if (from === -1 || toRaw === -1) return;
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const after = e.clientY > rect.top + rect.height / 2;
+    const moved = chapters.splice(from, 1)[0];
+    let insertAt = chapters.findIndex((c) => c.id === ch.id);
+    if (after) insertAt += 1;
+    if (insertAt === from) {
+      // Already in exactly this position — put it back so the preview can't
+      // jitter while the pointer hovers the midpoint.
+      chapters.splice(from, 0, moved);
+      return;
+    }
+    chapters.splice(insertAt, 0, moved);
+  }
+
+  async function onDragEnd() {
+    dragId = null;
+    dragArmed = false;
+    try {
+      for (const [i, ch] of openChapters.entries()) {
+        if (ch.sort_order !== i) await updateChapter(ch.id, { sort_order: i });
+      }
+      await load();
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
 </script>
+
+<svelte:window onpointerup={() => (dragArmed = false)} />
 
 <main>
   <h1>Chapters</h1>
@@ -196,51 +245,46 @@
       <p class="hint">{openDone} of {openChapters.length} chapters ticked.</p>
 
       <ul class="chapters">
-        {#each openChapters as ch, i (ch.id)}
-          <li class="chapter">
-            <span class="move">
-              <button
-                class="move-btn"
-                aria-label="Move up"
-                title="Move up"
-                disabled={i === 0}
-                onclick={() => moveChapter(ch, -1)}
+        {#each openChapters as ch (ch.id)}
+          <li
+            class={{ chapter: true, dragging: dragId === ch.id }}
+            draggable={dragArmed}
+            ondragstart={(e) => onDragStart(e, ch)}
+            ondragover={(e) => onDragOver(e, ch)}
+            ondragend={onDragEnd}
+          >
+            <span
+              class="grip"
+              role="button"
+              tabindex="0"
+              aria-label={`Reorder ${ch.name}: drag, or press Arrow Up / Arrow Down`}
+              title="Drag to reorder — or focus and press ↑ / ↓"
+              onpointerdown={() => (dragArmed = true)}
+              onkeydown={(e) => {
+                if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  moveChapter(ch, -1);
+                }
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  moveChapter(ch, 1);
+                }
+              }}
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
               >
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M5 15l7-7 7 7" />
-                </svg>
-              </button>
-              <button
-                class="move-btn"
-                aria-label="Move down"
-                title="Move down"
-                disabled={i === openChapters.length - 1}
-                onclick={() => moveChapter(ch, 1)}
-              >
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M5 9l7 7 7-7" />
-                </svg>
-              </button>
+                <circle cx="9" cy="5.5" r="1.7" />
+                <circle cx="15" cy="5.5" r="1.7" />
+                <circle cx="9" cy="12" r="1.7" />
+                <circle cx="15" cy="12" r="1.7" />
+                <circle cx="9" cy="18.5" r="1.7" />
+                <circle cx="15" cy="18.5" r="1.7" />
+              </svg>
             </span>
             <span class="tick" title={isTicked(ch, target) ? "Ticked" : "Not ticked"}>
               {isTicked(ch, target) ? "✓" : "○"}
@@ -453,19 +497,26 @@
     color: var(--success);
     font-weight: 700;
   }
-  .move {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-  }
-  .move-btn {
-    padding: 0.3rem 0.45rem;
+  .grip {
     display: inline-flex;
     align-items: center;
+    padding: 0.35rem 0.3rem;
     color: var(--muted);
+    cursor: grab;
+    border-radius: var(--radius);
   }
-  .move-btn:hover:not(:disabled) {
+  .grip:hover {
     color: var(--ink);
+  }
+  .grip:active {
+    cursor: grabbing;
+  }
+  .grip:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .chapter.dragging {
+    opacity: 0.45;
   }
   .chapter .name {
     flex: 1 1 160px;

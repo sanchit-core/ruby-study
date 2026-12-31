@@ -69,6 +69,49 @@
     return input.value === "" ? null : Number(input.value);
   }
 
+  // Rows arrive with a plain quick fade. The dust effect is OUTRO-ONLY:
+  // Svelte runs outro t from 1 → 0 (t=1 is the element's natural state), so
+  // the css below maps t=1 → solid and t=0 → dusted away. (Written intro-
+  // style it would play backwards — the row would blink out then fade IN.)
+  function dustIn(node: Element) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return {
+      duration: reduced ? 1 : 160,
+      css: (t: number) => `opacity: ${t.toFixed(3)}`,
+    };
+  }
+
+  // "Fade to dust": a chapter that just got ticked blurs, rises and crumbles
+  // away instead of blinking out. Near-instant under reduced motion.
+  function dustOut(node: Element) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return {
+      duration: reduced ? 1 : 450,
+      css: (t: number) => {
+        const p = 1 - t; // progress toward "gone": 0 at removal start → 1 at end
+        const e = 1 - Math.pow(1 - p, 3); // ease-out cubic
+        const inv = 1 - e;
+        return [
+          `opacity: ${inv.toFixed(3)}`,
+          `filter: blur(${(e * 8).toFixed(2)}px)`,
+          `transform: translateY(${(-16 * e).toFixed(2)}px) scale(${(1 - 0.08 * e).toFixed(4)}) rotate(${(2 * e).toFixed(2)}deg)`,
+        ].join("; ");
+      },
+    };
+  }
+
+  // The toggle pop lives on the clicked box only (class added here, not via
+  // :checked, so already-ticked boxes don't pop on page load).
+  function popCb(e: Event) {
+    const el = e.currentTarget as HTMLInputElement;
+    el.classList.remove("pop");
+    void el.offsetWidth; // restart if it's mid-animation
+    el.classList.add("pop");
+    el.addEventListener("animationend", () => el.classList.remove("pop"), {
+      once: true,
+    });
+  }
+
   async function saveField(ch: Chapter, field: keyof ChapterInput, value: unknown) {
     try {
       await updateChapter(ch.id, { [field]: value } as ChapterInput);
@@ -122,41 +165,44 @@
     {:else}
       <ul class="queue">
         {#each queue as c (c.id)}
-          <li>
+          <li in:dustIn out:dustOut>
             <div class="q-head">
               <span class="tick" title={isTicked(c, target) ? "Ticked" : "Not ticked"}>
                 {isTicked(c, target) ? "✓" : "○"}
               </span>
               <span class="q-name">{c.name}</span>
-              <span class="q-subject">{subjectName(c.subject_id)}</span>
               {#if c.strength === "weak"}
                 <span class="badge weak">weak</span>
               {/if}
               {#if c.marks_weightage !== null}
                 <span class="q-meta">{c.marks_weightage} marks</span>
               {/if}
+              <span class="q-subject">{subjectName(c.subject_id)}</span>
             </div>
             <div class="q-controls">
-              <span class="field">
-                <span class="field-label">Done</span>
-                <span class="check-row">
-                  <label class="check">
-                    <input
-                      type="checkbox"
-                      checked={c.one_shot_done === 1}
-                      onchange={(e) => saveField(c, "one_shot_done", e.currentTarget.checked)}
-                    />
-                    1-shot
-                  </label>
-                  <label class="check">
-                    <input
-                      type="checkbox"
-                      checked={c.notes_done === 1}
-                      onchange={(e) => saveField(c, "notes_done", e.currentTarget.checked)}
-                    />
-                    notes
-                  </label>
-                </span>
+              <span class="check-row">
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    checked={c.one_shot_done === 1}
+                    onchange={(e) => {
+                      popCb(e);
+                      saveField(c, "one_shot_done", e.currentTarget.checked);
+                    }}
+                  />
+                  1-shot
+                </label>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    checked={c.notes_done === 1}
+                    onchange={(e) => {
+                      popCb(e);
+                      saveField(c, "notes_done", e.currentTarget.checked);
+                    }}
+                  />
+                  notes
+                </label>
               </span>
               <span class="field">
                 <span class="field-label">PYQ correct / total</span>
@@ -216,15 +262,10 @@
   }
   .q-controls {
     display: flex;
-    /* stretch (not flex-end): both labelled columns fill the row height, and
-       space-between inside each puts every label on ONE line and every control
-       on the line below — regardless of the columns' content heights. */
+    align-items: flex-end;
     gap: 0.9rem;
     flex-wrap: wrap;
     margin-top: 0.25rem;
-  }
-  .q-controls > .field {
-    justify-content: space-between;
   }
   .check-row {
     display: flex;
@@ -242,16 +283,18 @@
     font-size: 1.15rem; /* the chapter is the point of the row — lead with it */
     font-weight: 700;
   }
-  /* Subject = filled teal chip: teal TEXT on the ground fails AA (1.75:1),
-     so like the nav it's always a fill — black on teal, ink border. */
+  /* Subject = filled teal chip, pinned to the RIGHT end of the head row:
+     teal TEXT on the ground fails AA (1.75:1), so like the nav it's always a
+     fill — black on teal, ink border. */
   .q-subject {
     display: inline-block;
+    margin-left: auto;
     background: var(--highlight);
     color: var(--on-highlight);
-    border: 2px solid var(--ink);
+    border: 3px solid var(--ink);
     border-radius: 999px;
-    padding: 0.02rem 0.55rem;
-    font-size: 0.8rem;
+    padding: 0.15rem 0.75rem;
+    font-size: 0.95rem;
     font-weight: 700;
     white-space: nowrap;
   }
@@ -264,7 +307,7 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    font-size: 1.05rem;
+    font-size: 1.1rem; /* matches the chunky 2rem checkbox next to it */
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;

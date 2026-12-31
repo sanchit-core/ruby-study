@@ -178,8 +178,8 @@ textarea:focus-visible {
 input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
-  width: 1.7rem;
-  height: 1.7rem;
+  width: 2rem;
+  height: 2rem;
   margin: 0;
   flex-shrink: 0;
   display: inline-grid;
@@ -196,8 +196,8 @@ input[type="checkbox"]:checked {
 }
 input[type="checkbox"]::before {
   content: "";
-  width: 0.95rem;
-  height: 0.95rem;
+  width: 1.1rem;
+  height: 1.1rem;
   clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
   transform: scale(0);
   background: var(--on-accent);
@@ -208,6 +208,22 @@ input[type="checkbox"]:checked::before {
 input[type="checkbox"]:active {
   transform: translate(1px, 1px);
   box-shadow: 1px 1px 0 var(--shadow);
+}
+/* The toggle pop: added by the click handler (not :checked, so already-ticked
+   boxes don't pop on page load). */
+@keyframes cb-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+input[type="checkbox"].pop {
+  animation: cb-pop 0.2s ease-out;
 }
 input[type="radio"] {
   accent-color: var(--accent);
@@ -281,5 +297,8 @@ input[type="radio"] {
   button:active,
   input[type="checkbox"]:active {
     transform: none;
+  }
+  input[type="checkbox"].pop {
+    animation: none;
   }
 }
