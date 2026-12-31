@@ -23,6 +23,7 @@ function ch(overrides: Partial<Chapter> = {}): Chapter {
     pyq_correct: null,
     pyq_total: null,
     last_revised: null,
+    sort_order: 0,
     updated_at: "",
     deleted: 0,
     dirty: 0,

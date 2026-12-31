@@ -18,6 +18,12 @@ pub fn run() {
             sql: include_str!("../../db/migrations/sqlite/002_pyq_counts.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 3,
+            description: "chapter_sort_order",
+            sql: include_str!("../../db/migrations/sqlite/003_sort_order.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     // Production: serve the built frontend from `http://localhost:<port>` instead

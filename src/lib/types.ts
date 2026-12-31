@@ -25,6 +25,7 @@ export interface Chapter {
   pyq_correct: number | null;
   pyq_total: number | null;
   last_revised: string | null;
+  sort_order: number;
   updated_at: string;
   deleted: number;
   dirty: number;

@@ -14,7 +14,7 @@ export const TABLE_DEFS: Record<TableName, { cols: string[]; bools: string[] }> 
     cols: [
       "id", "user_id", "subject_id", "name", "marks_weightage", "strength",
       "one_shot_done", "notes_done", "pyq_score", "pyq_correct", "pyq_total",
-      "last_revised", "updated_at", "deleted",
+      "last_revised", "sort_order", "updated_at", "deleted",
     ],
     bools: ["one_shot_done", "notes_done", "deleted"],
   },

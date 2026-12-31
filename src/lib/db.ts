@@ -101,7 +101,9 @@ export async function deleteSubject(id: string): Promise<void> {
 export async function listChapters(userId: string): Promise<Chapter[]> {
   const db = await getDb();
   return db.select<Chapter[]>(
-    "SELECT * FROM chapters WHERE user_id = $1 AND deleted = 0 ORDER BY name COLLATE NOCASE",
+    // sort_order is the user-defined order within a subject (unique per
+    // user+subject); name is the tie-breaker for legacy/equal values.
+    "SELECT * FROM chapters WHERE user_id = $1 AND deleted = 0 ORDER BY sort_order, name COLLATE NOCASE",
     [userId],
   );
 }
@@ -116,6 +118,7 @@ export interface ChapterInput {
   pyq_correct?: number | null;
   pyq_total?: number | null;
   last_revised?: string | null;
+  sort_order?: number | null;
 }
 
 export async function createChapter(
@@ -124,6 +127,12 @@ export async function createChapter(
   input: ChapterInput,
 ): Promise<Chapter> {
   const db = await getDb();
+  // New chapters append to the end of the subject's custom order.
+  const orderRows = await db.select<{ n: number }[]>(
+    `SELECT COALESCE(MAX(sort_order), -1) + 1 AS n
+     FROM chapters WHERE user_id = $1 AND subject_id = $2 AND deleted = 0`,
+    [userId, subjectId],
+  );
   const row: Chapter = {
     id: crypto.randomUUID(),
     user_id: userId,
@@ -138,6 +147,7 @@ export async function createChapter(
     pyq_correct: input.pyq_correct ?? null,
     pyq_total: input.pyq_total ?? null,
     last_revised: input.last_revised ?? null,
+    sort_order: orderRows[0]?.n ?? 0,
     updated_at: now(),
     deleted: 0,
     dirty: 1,
@@ -145,8 +155,8 @@ export async function createChapter(
   await db.execute(
     `INSERT INTO chapters (id, user_id, subject_id, name, marks_weightage, strength,
        one_shot_done, notes_done, pyq_score, pyq_correct, pyq_total, last_revised,
-       updated_at, deleted, dirty)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,0,1)`,
+       sort_order, updated_at, deleted, dirty)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,0,1)`,
     [
       row.id,
       row.user_id,
@@ -160,6 +170,7 @@ export async function createChapter(
       row.pyq_correct,
       row.pyq_total,
       row.last_revised,
+      row.sort_order,
       row.updated_at,
     ],
   );
@@ -190,6 +201,7 @@ const CHAPTER_COLUMNS = [
   "pyq_correct",
   "pyq_total",
   "last_revised",
+  "sort_order",
 ] as const;
 
 export async function updateChapter(
