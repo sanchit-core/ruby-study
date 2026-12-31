@@ -137,8 +137,12 @@
   @media (hover: hover) {
     .tab:hover {
       transform: none;
-      box-shadow: none;
-      color: var(--highlight); /* teal is the secondary/hover accent */
+      /* Teal FILL (black text, 11.6:1) — teal text on the ground fails AA.
+         Hover previews the selected state in the secondary colour. */
+      background: var(--highlight);
+      color: var(--on-highlight);
+      border-color: var(--ink);
+      box-shadow: 2px 2px 0 var(--shadow);
     }
   }
   .tab:active {

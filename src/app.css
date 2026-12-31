@@ -14,7 +14,7 @@
   --muted: #555555; /* secondary text */
   --accent: #e4032e; /* LOUD vivid red — primary */
   --on-accent: #ffffff; /* white on the vivid red */
-  --highlight: #00d9c0; /* LOUD vivid teal — active nav / secondary */
+  --highlight: #00d9c0; /* LOUD vivid teal — nav hover fill / secondary */
   --on-highlight: #141414; /* black on teal */
   --success: #067a46; /* strong green (ticked) */
   --warn: #b35c00; /* strong orange (weak) */
