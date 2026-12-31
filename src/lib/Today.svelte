@@ -211,7 +211,7 @@
   }
   .q-controls {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 0.4rem;
     flex-wrap: wrap;
     margin-top: 0.4rem;
