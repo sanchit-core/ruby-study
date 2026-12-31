@@ -24,6 +24,12 @@ pub fn run() {
             sql: include_str!("../../db/migrations/sqlite/003_sort_order.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 4,
+            description: "errors_correct_method_image",
+            sql: include_str!("../../db/migrations/sqlite/004_errors_image.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     // Production: serve the built frontend from `http://localhost:<port>` instead

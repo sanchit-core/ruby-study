@@ -21,7 +21,7 @@ export const TABLE_DEFS: Record<TableName, { cols: string[]; bools: string[] }> 
   errors: {
     cols: [
       "id", "user_id", "chapter_id", "question", "why_wrong",
-      "correct_method", "updated_at", "deleted",
+      "correct_method", "correct_method_image", "updated_at", "deleted",
     ],
     bools: ["deleted"],
   },

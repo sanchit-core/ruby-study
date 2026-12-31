@@ -313,6 +313,7 @@ export interface ErrorInput {
   question?: string | null;
   why_wrong?: string | null;
   correct_method?: string | null;
+  correct_method_image?: string | null;
 }
 
 export async function listErrors(userId: string): Promise<ErrorRow[]> {
@@ -335,14 +336,15 @@ export async function createError(
     question: input.question ?? null,
     why_wrong: input.why_wrong ?? null,
     correct_method: input.correct_method ?? null,
+    correct_method_image: input.correct_method_image ?? null,
     updated_at: now(),
     deleted: 0,
     dirty: 1,
   };
   await db.execute(
     `INSERT INTO errors (id, user_id, chapter_id, question, why_wrong,
-       correct_method, updated_at, deleted, dirty)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 0, 1)`,
+       correct_method, correct_method_image, updated_at, deleted, dirty)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 0, 1)`,
     [
       row.id,
       row.user_id,
@@ -350,6 +352,7 @@ export async function createError(
       row.question,
       row.why_wrong,
       row.correct_method,
+      row.correct_method_image,
       row.updated_at,
     ],
   );
@@ -362,6 +365,7 @@ const ERROR_COLUMNS = [
   "question",
   "why_wrong",
   "correct_method",
+  "correct_method_image",
 ] as const;
 
 export async function updateError(id: string, patch: ErrorInput): Promise<void> {

@@ -38,6 +38,7 @@ export interface ErrorRow {
   question: string | null;
   why_wrong: string | null;
   correct_method: string | null;
+  correct_method_image: string | null;
   updated_at: string;
   deleted: number;
   dirty: number;

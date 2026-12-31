@@ -9,7 +9,7 @@
     listErrors,
     listSettings,
   } from "./db";
-  import { runSync } from "./sync";
+  import { runSync, onSyncDone } from "./sync";
   import { getPref, setPref, type ThemePref } from "./theme";
 
   let { userId }: { userId: string } = $props();
@@ -45,6 +45,32 @@
   $effect(() => {
     load();
   });
+
+  // The displayed time is the sync cursor — the newest server_updated_at this
+  // device has confirmed (server clock, not the local one). Refresh it after
+  // EVERY completed sync, including the background ones App.svelte schedules.
+  $effect(() => {
+    const uid = userId;
+    const unsub = onSyncDone(() => {
+      getSetting(uid, "last_sync_at").then((v) => {
+        lastSync = v;
+      });
+    });
+    return unsub;
+  });
+
+  // Human-readable: relative when recent, absolute date/time otherwise.
+  function humanSync(iso: string | null): string {
+    if (!iso) return "never";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "unknown";
+    const mins = Math.round((Date.now() - d.getTime()) / 60000);
+    if (mins < 1) return "just now";
+    if (mins < 60) return `${mins} min ago`;
+    const hours = Math.round(mins / 60);
+    if (hours < 48) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+    return d.toLocaleString();
+  }
 
   function setTheme(pref: ThemePref) {
     setPref(pref);
@@ -171,7 +197,12 @@
 
     <section class="card">
       <h2>Sync</h2>
-      <p class="hint">Last sync: {lastSync ?? "never"}</p>
+      <p class="hint">
+        Last synced:
+        <strong title={lastSync ?? undefined}>{humanSync(lastSync)}</strong>
+        <br />
+        Server-confirmed — the newest change this device has synced.
+      </p>
       <button onclick={syncNow} disabled={syncing}>
         {syncing ? "Syncing…" : "Sync now"}
       </button>

@@ -232,6 +232,21 @@ export function getLastSyncResult(): SyncResult | null {
   return lastResult;
 }
 
+type SyncDoneListener = (result: SyncResult) => void;
+const syncDoneListeners = new Set<SyncDoneListener>();
+
+/**
+ * Subscribe to sync completion — fires after EVERY sync, background or
+ * manual. Settings uses this so the server-confirmed last-sync time updates
+ * without a manual refresh. Returns an unsubscribe function.
+ */
+export function onSyncDone(cb: SyncDoneListener): () => void {
+  syncDoneListeners.add(cb);
+  return () => {
+    syncDoneListeners.delete(cb);
+  };
+}
+
 /** Schedule a debounced sync (a few seconds after the last local change). */
 export function scheduleSync(userId: string, delayMs = 3000): void {
   if (syncTimer) clearTimeout(syncTimer);
@@ -258,5 +273,8 @@ export async function runSync(userId: string): Promise<SyncResult | null> {
     return lastResult;
   } finally {
     syncing = false;
+    if (lastResult) {
+      for (const cb of syncDoneListeners) cb(lastResult);
+    }
   }
 }
