@@ -137,22 +137,27 @@
               {/if}
             </div>
             <div class="q-controls">
-              <label class="check">
-                <input
-                  type="checkbox"
-                  checked={c.one_shot_done === 1}
-                  onchange={(e) => saveField(c, "one_shot_done", e.currentTarget.checked)}
-                />
-                1-shot
-              </label>
-              <label class="check">
-                <input
-                  type="checkbox"
-                  checked={c.notes_done === 1}
-                  onchange={(e) => saveField(c, "notes_done", e.currentTarget.checked)}
-                />
-                notes
-              </label>
+              <span class="field">
+                <span class="field-label">Done</span>
+                <span class="check-row">
+                  <label class="check">
+                    <input
+                      type="checkbox"
+                      checked={c.one_shot_done === 1}
+                      onchange={(e) => saveField(c, "one_shot_done", e.currentTarget.checked)}
+                    />
+                    1-shot
+                  </label>
+                  <label class="check">
+                    <input
+                      type="checkbox"
+                      checked={c.notes_done === 1}
+                      onchange={(e) => saveField(c, "notes_done", e.currentTarget.checked)}
+                    />
+                    notes
+                  </label>
+                </span>
+              </span>
               <span class="field">
                 <span class="field-label">PYQ correct / total</span>
                 <span class="pyq-inline">
@@ -197,7 +202,7 @@
     margin: 0.4rem 0;
   }
   .queue li {
-    padding: 0.6rem 0;
+    padding: 0.5rem 0;
     border-bottom: 2px solid var(--ink);
   }
   .queue li:last-child {
@@ -212,9 +217,14 @@
   .q-controls {
     display: flex;
     align-items: flex-end;
-    gap: 0.4rem;
+    gap: 0.9rem;
     flex-wrap: wrap;
-    margin-top: 0.4rem;
+    margin-top: 0.25rem;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
   }
   .tick {
     color: var(--muted);
@@ -226,9 +236,18 @@
     font-size: 1.15rem; /* the chapter is the point of the row — lead with it */
     font-weight: 700;
   }
+  /* Subject = filled teal chip: teal TEXT on the ground fails AA (1.75:1),
+     so like the nav it's always a fill — black on teal, ink border. */
   .q-subject {
-    color: var(--muted);
-    font-size: 0.9rem;
+    display: inline-block;
+    background: var(--highlight);
+    color: var(--on-highlight);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 0.02rem 0.55rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
   }
   .q-meta {
     color: var(--muted);
