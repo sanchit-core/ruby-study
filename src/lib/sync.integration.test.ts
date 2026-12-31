@@ -1,10 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { loadEnv } from "vite";
 
 // Integration tests for the sync PROTOCOL against the real Neon project.
 // These hit the live Data API + Neon Auth, so they are gated behind
 // RUN_LIVE_TESTS=1 and skipped in the default (offline) `npm test`.
 //
 //   RUN_LIVE_TESTS=1 npm test
+//
+// The two test accounts come from the environment (gitignored .env — see
+// .env.example), so no credentials live in this repository. They are
+// throwaway accounts holding throwaway rows, isolated by RLS.
 //
 // They cover the headless-testable scenarios from the spec:
 //   - "same row edited on two devices"  -> latest-wins (older write rejected)
@@ -18,8 +23,12 @@ const API_URL = import.meta.env.VITE_NEON_DATA_API_URL as string | undefined;
 const ORIGIN = "http://localhost:1420"; // trusted localhost origin (dev)
 
 // Read the live-test flag without pulling in @types/node (not a project dep).
-const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } })
-  .process;
+const proc = (globalThis as {
+  process?: {
+    env?: Record<string, string | undefined>;
+    cwd?: () => string;
+  };
+}).process;
 const live = proc?.env?.RUN_LIVE_TESTS === "1" && !!AUTH_URL && !!API_URL;
 
 async function jwtFor(email: string, password: string): Promise<string> {
@@ -58,9 +67,31 @@ async function api(jwt: string, path: string, init: RequestInit = {}) {
   });
 }
 
+// Throwaway test accounts — env-provided, never committed. Vitest doesn't
+// load .env into process.env, so fall back to vite's loadEnv (vite is already
+// a dependency); shell env wins over .env when both are set.
+const envFile = loadEnv("test", proc?.cwd?.() ?? ".", "RUBSTUDY_TEST_");
+const A = {
+  email: proc?.env?.RUBSTUDY_TEST_EMAIL_A ?? envFile.RUBSTUDY_TEST_EMAIL_A ?? "",
+  password: proc?.env?.RUBSTUDY_TEST_PASSWORD_A ?? envFile.RUBSTUDY_TEST_PASSWORD_A ?? "",
+};
+const B = {
+  email: proc?.env?.RUBSTUDY_TEST_EMAIL_B ?? envFile.RUBSTUDY_TEST_EMAIL_B ?? "",
+  password: proc?.env?.RUBSTUDY_TEST_PASSWORD_B ?? envFile.RUBSTUDY_TEST_PASSWORD_B ?? "",
+};
+
+// Explicit failure beats a silent skip when live tests were asked for but
+// aren't configured.
+if (
+  proc?.env?.RUN_LIVE_TESTS === "1" &&
+  (!A.email || !A.password || !B.email || !B.password)
+) {
+  throw new Error(
+    "RUN_LIVE_TESTS=1 but RUBSTUDY_TEST_* credentials are missing — see .env.example",
+  );
+}
+
 describe.runIf(live)("sync protocol against real Neon", () => {
-  const A = { email: "spike-test@rubystudy.local", password: "SpikeTest!234" };
-  const B = { email: "rls-test@rubystudy.local", password: "RlsTest!234" };
   let jwtA = "";
   let jwtB = "";
   const created: string[] = [];
