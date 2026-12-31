@@ -157,6 +157,23 @@
       error = e instanceof Error ? e.message : String(e);
     }
   }
+
+  // Reorder within the subject: swap sort_order with the neighbour. Both rows
+  // go through the normal dirty-write path, so the new order syncs to other
+  // devices (push dirty → pull latest-wins).
+  async function moveChapter(ch: Chapter, dir: -1 | 1) {
+    const list = chaptersFor(ch.subject_id);
+    const idx = list.findIndex((c) => c.id === ch.id);
+    const neighbor = list[idx + dir];
+    if (!neighbor) return;
+    try {
+      await updateChapter(ch.id, { sort_order: neighbor.sort_order });
+      await updateChapter(neighbor.id, { sort_order: ch.sort_order });
+      await load();
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    }
+  }
 </script>
 
 <main>
@@ -179,8 +196,52 @@
       <p class="hint">{openDone} of {openChapters.length} chapters ticked.</p>
 
       <ul class="chapters">
-        {#each openChapters as ch (ch.id)}
+        {#each openChapters as ch, i (ch.id)}
           <li class="chapter">
+            <span class="move">
+              <button
+                class="move-btn"
+                aria-label="Move up"
+                title="Move up"
+                disabled={i === 0}
+                onclick={() => moveChapter(ch, -1)}
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 15l7-7 7 7" />
+                </svg>
+              </button>
+              <button
+                class="move-btn"
+                aria-label="Move down"
+                title="Move down"
+                disabled={i === openChapters.length - 1}
+                onclick={() => moveChapter(ch, 1)}
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 9l7 7 7-7" />
+                </svg>
+              </button>
+            </span>
             <span class="tick" title={isTicked(ch, target) ? "Ticked" : "Not ticked"}>
               {isTicked(ch, target) ? "✓" : "○"}
             </span>
@@ -386,10 +447,25 @@
     flex-wrap: wrap;
   }
   .tick {
-    width: 1.2rem;
+    width: 1.6rem;
+    font-size: 1.4rem; /* the done-marker reads at a glance — lead size */
     text-align: center;
     color: var(--success);
     font-weight: 700;
+  }
+  .move {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .move-btn {
+    padding: 0.3rem 0.45rem;
+    display: inline-flex;
+    align-items: center;
+    color: var(--muted);
+  }
+  .move-btn:hover:not(:disabled) {
+    color: var(--ink);
   }
   .chapter .name {
     flex: 1 1 160px;
@@ -415,8 +491,8 @@
   .check {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 0.95rem;
+    gap: 0.6rem;
+    font-size: 1.05rem;
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;

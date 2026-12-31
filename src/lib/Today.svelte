@@ -216,19 +216,25 @@
   }
   .q-controls {
     display: flex;
-    align-items: flex-end;
+    /* stretch (not flex-end): both labelled columns fill the row height, and
+       space-between inside each puts every label on ONE line and every control
+       on the line below — regardless of the columns' content heights. */
     gap: 0.9rem;
     flex-wrap: wrap;
     margin-top: 0.25rem;
   }
+  .q-controls > .field {
+    justify-content: space-between;
+  }
   .check-row {
     display: flex;
     align-items: center;
-    gap: 0.9rem;
+    gap: 1rem;
   }
   .tick {
     color: var(--muted);
-    width: 1.2rem;
+    width: 1.6rem;
+    font-size: 1.4rem; /* the done-marker reads at a glance — lead size */
     text-align: center;
     font-weight: 700;
   }
@@ -257,8 +263,8 @@
   .check {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 0.95rem;
+    gap: 0.6rem;
+    font-size: 1.05rem;
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
