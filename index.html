@@ -4,26 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ruby-Study</title>
-    <script>
-      // Apply the saved theme before first paint to avoid a flash. Mirrors
-      // src/lib/theme.ts; the module takes over (system listener, toggling)
-      // once the app boots.
-      (function () {
-        try {
-          var p = localStorage.getItem("ruby-study-theme");
-          if (p !== "light" && p !== "dark") p = "system";
-          var r =
-            p === "system"
-              ? window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light"
-              : p;
-          document.documentElement.setAttribute("data-theme", r);
-        } catch (e) {
-          document.documentElement.setAttribute("data-theme", "light");
-        }
-      })();
-    </script>
+    <!-- Defense in depth against XSS: strict CSP, no inline scripts. The
+         theme-init is an external file so script-src needs no
+         'unsafe-inline'. img-src allows data:/blob: for the compressed
+         correct-method photos; connect-src allows the Neon endpoints
+         (webview-fetch fallback; the Rust-routed fetches bypass CSP) plus
+         the Vite HMR socket in dev. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.neon.tech ws://localhost:1420; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="app"></div>

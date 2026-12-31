@@ -165,14 +165,13 @@ export async function sync(userId: string): Promise<SyncResult> {
   const db = await getDb();
   const result: SyncResult = { pushed: 0, pulled: 0, stale: 0, errors: [] };
 
-  // Diagnostic: confirm whether this (shared) client actually carries a session.
+  // Diagnostic: confirm whether this (shared) client actually carries a
+  // session. Logs the boolean only — no user id, nothing identifying.
   const diagClient = await getClient();
   const diagSess = await diagClient.auth.getSession();
   console.log(
     "[ruby-study] sync auth — session:",
     diagSess?.data?.session ? "yes" : "no",
-    "| user:",
-    diagSess?.data?.user?.id ?? "none",
     "| err:",
     diagSess?.error?.message ?? "none",
   );
