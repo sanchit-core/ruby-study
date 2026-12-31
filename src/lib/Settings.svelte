@@ -9,7 +9,7 @@
     listErrors,
     listSettings,
   } from "./db";
-  import { runSync, onSyncDone } from "./sync";
+  import { runSync, onSyncDone, getLastSyncDoneAt } from "./sync";
   import { getPref, setPref, type ThemePref } from "./theme";
 
   let { userId }: { userId: string } = $props();
@@ -20,6 +20,8 @@
   let error = $state("");
   let status = $state("");
   let lastSync = $state<string | null>(null);
+  // When this device last completed a sync (moves on every sync, even no-ops).
+  let lastSyncDone = $state<string | null>(getLastSyncDoneAt());
   let syncing = $state(false);
   let themePref = $state<ThemePref>("system");
 
@@ -46,12 +48,14 @@
     load();
   });
 
-  // The displayed time is the sync cursor — the newest server_updated_at this
-  // device has confirmed (server clock, not the local one). Refresh it after
-  // EVERY completed sync, including the background ones App.svelte schedules.
+  // Two honest times: when this device last completed a sync (client event),
+  // and the server-confirmed data cursor (newest server_updated_at synced
+  // here — doesn't move when a sync has nothing to push/pull). Both refresh
+  // after EVERY completed sync, including App.svelte's background ones.
   $effect(() => {
     const uid = userId;
     const unsub = onSyncDone(() => {
+      lastSyncDone = getLastSyncDoneAt();
       getSetting(uid, "last_sync_at").then((v) => {
         lastSync = v;
       });
@@ -198,10 +202,11 @@
     <section class="card">
       <h2>Sync</h2>
       <p class="hint">
-        Last synced:
-        <strong title={lastSync ?? undefined}>{humanSync(lastSync)}</strong>
+        Last sync: <strong>{humanSync(lastSyncDone)}</strong> (this device)
         <br />
-        Server-confirmed — the newest change this device has synced.
+        Data current as of:
+        <strong title={lastSync ?? undefined}>{humanSync(lastSync)}</strong>
+        (server-confirmed)
       </p>
       <button onclick={syncNow} disabled={syncing}>
         {syncing ? "Syncing…" : "Sync now"}

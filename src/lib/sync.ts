@@ -232,6 +232,17 @@ export function getLastSyncResult(): SyncResult | null {
   return lastResult;
 }
 
+// When this device last COMPLETED a sync successfully (client clock). This is
+// the "Last sync" line in Settings; the data cursor (last_sync_at) is a
+// different thing — the newest server-confirmed data change. A sync with
+// nothing to push/pull still completes, so this moves even when the cursor
+// doesn't.
+let lastSyncDoneAt: string | null = null;
+
+export function getLastSyncDoneAt(): string | null {
+  return lastSyncDoneAt;
+}
+
 type SyncDoneListener = (result: SyncResult) => void;
 const syncDoneListeners = new Set<SyncDoneListener>();
 
@@ -274,6 +285,9 @@ export async function runSync(userId: string): Promise<SyncResult | null> {
   } finally {
     syncing = false;
     if (lastResult) {
+      if (lastResult.errors.length === 0) {
+        lastSyncDoneAt = new Date().toISOString();
+      }
       for (const cb of syncDoneListeners) cb(lastResult);
     }
   }

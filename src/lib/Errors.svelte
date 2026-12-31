@@ -1,12 +1,7 @@
 <script lang="ts">
-  import {
-    listErrors,
-    listChapters,
-    listSubjects,
-    createError,
-    deleteError,
-  } from "./db";
-  import { fileToCompressedDataUrl } from "./image";
+  import { listErrors, listChapters, listSubjects } from "./db";
+  import ErrorForm from "./ErrorForm.svelte";
+  import ErrorItem from "./ErrorItem.svelte";
   import type { Chapter, ErrorRow, Subject } from "./types";
 
   let { userId }: { userId: string } = $props();
@@ -17,15 +12,23 @@
   let loading = $state(true);
   let error = $state("");
 
-  // New-error form. Correct method is a PHOTO (compressed to a data URL),
-  // not free text — a worked solution is pictures of working.
-  let qQuestion = $state("");
-  let qChapter = $state("");
-  let qWhy = $state("");
-  let qMethodImage = $state<string | null>(null);
+  // Master-detail like the Chapters page: subject list → the subject's
+  // chapters → that chapter's own error page. NO_CHAPTER is the pseudo-entry
+  // for errors not tied to a chapter (errors whose chapter was deleted also
+  // land there, so nothing is ever orphaned out of sight).
+  const NO_CHAPTER = "__none__";
+  let openSubjectId = $state<string | null>(null);
+  let openChapterId = $state<string | null>(null);
 
-  // List filter.
-  let filterChapter = $state("");
+  const openSubject = $derived(
+    openSubjectId && openSubjectId !== NO_CHAPTER
+      ? (subjects.find((s) => s.id === openSubjectId) ?? null)
+      : null,
+  );
+  const isOpenNoChapter = $derived(openSubjectId === NO_CHAPTER);
+  const openChapter = $derived(
+    openChapterId ? (chapters.find((c) => c.id === openChapterId) ?? null) : null,
+  );
 
   async function load() {
     error = "";
@@ -49,88 +52,28 @@
     load();
   });
 
-  function chapterName(id: string | null): string {
-    if (!id) return "";
-    return chapters.find((c) => c.id === id)?.name ?? "";
+  function chaptersFor(subjectId: string): Chapter[] {
+    return chapters.filter((c) => c.subject_id === subjectId);
   }
 
-  const visible = $derived(
-    filterChapter ? errors.filter((e) => e.chapter_id === filterChapter) : errors,
+  function errorsForChapter(chapterId: string): ErrorRow[] {
+    return errors.filter((e) => e.chapter_id === chapterId);
+  }
+
+  const unlinked = $derived(
+    errors.filter(
+      (e) => !e.chapter_id || !chapters.some((c) => c.id === e.chapter_id),
+    ),
   );
 
-  // Subject-wise grouping: each error lands under its chapter's subject so
-  // subjects don't jumble into one list. Errors with no chapter (or a deleted
-  // chapter) go to a trailing "No chapter" group so nothing is lost.
-  function groupedErrors(): { subject: Subject | null; items: ErrorRow[] }[] {
-    const bySubject = new Map<string, ErrorRow[]>();
-    const unlinked: ErrorRow[] = [];
-    for (const er of visible) {
-      const ch = er.chapter_id
-        ? chapters.find((c) => c.id === er.chapter_id)
-        : undefined;
-      if (ch) {
-        const list = bySubject.get(ch.subject_id);
-        if (list) list.push(er);
-        else bySubject.set(ch.subject_id, [er]);
-      } else {
-        unlinked.push(er);
-      }
-    }
-    const out: { subject: Subject | null; items: ErrorRow[] }[] = [];
-    for (const s of subjects) {
-      const items = bySubject.get(s.id);
-      if (items && items.length > 0) out.push({ subject: s, items });
-    }
-    if (unlinked.length > 0) out.push({ subject: null, items: unlinked });
-    return out;
+  function subjectErrorCount(subjectId: string): number {
+    const ids = new Set(chaptersFor(subjectId).map((c) => c.id));
+    return errors.filter((e) => e.chapter_id !== null && ids.has(e.chapter_id))
+      .length;
   }
 
-  async function onMethodFile(e: Event) {
-    const input = e.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = ""; // allow re-picking the same file
-    if (!file) return;
-    error = "";
-    try {
-      const dataUrl = await fileToCompressedDataUrl(file);
-      if (dataUrl.length > 3_500_000) {
-        error = "That image is still too large after compression — try a smaller photo.";
-        return;
-      }
-      qMethodImage = dataUrl;
-    } catch {
-      error = "Could not read that image. Try a JPEG or PNG.";
-    }
-  }
-
-  async function addError() {
-    const question = qQuestion.trim();
-    if (!question) return;
-    error = "";
-    try {
-      await createError(userId, {
-        chapter_id: qChapter || null,
-        question,
-        why_wrong: qWhy.trim() || null,
-        correct_method_image: qMethodImage,
-      });
-      qQuestion = "";
-      qWhy = "";
-      qMethodImage = null;
-      await load();
-    } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
-    }
-  }
-
-  async function removeError(er: ErrorRow) {
-    if (!confirm("Delete this error?")) return;
-    try {
-      await deleteError(er.id);
-      await load();
-    } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
-    }
+  function countText(n: number): string {
+    return `${n} ${n === 1 ? "error" : "errors"}`;
   }
 </script>
 
@@ -143,200 +86,192 @@
 
   {#if loading}
     <p class="hint">Loading…</p>
-  {:else}
-    <form
-      class="add"
-      onsubmit={(e) => {
-        e.preventDefault();
-        addError();
-      }}
-    >
-      <label class="field">
-        <span class="field-label">Question</span>
-        <textarea bind:value={qQuestion}></textarea>
-      </label>
-      <label class="field">
-        <span class="field-label">Chapter (optional)</span>
-        <select bind:value={qChapter}>
-          <option value="">— none —</option>
-          {#each chapters as c (c.id)}
-            <option value={c.id}>{c.name}</option>
-          {/each}
-        </select>
-      </label>
-      <label class="field">
-        <span class="field-label">Why wrong</span>
-        <textarea bind:value={qWhy}></textarea>
-      </label>
-      <div class="field">
-        <span class="field-label">Correct method (photo)</span>
-        <div class="upload-row">
-          <input
-            type="file"
-            id="method-img"
-            accept="image/*"
-            hidden
-            onchange={onMethodFile}
-          />
-          <label for="method-img" class="upload-btn">Choose image…</label>
-          {#if qMethodImage}
-            <img class="thumb" src={qMethodImage} alt="Correct method preview" />
-            <button
-              type="button"
-              class="link danger"
-              onclick={() => (qMethodImage = null)}>Remove</button
-            >
-          {/if}
-        </div>
-      </div>
-      <button class="primary" type="submit" disabled={!qQuestion.trim()}>Add error</button>
-    </form>
-
-    {#if errors.length === 0}
-      <p class="hint">No errors logged yet.</p>
-    {:else}
-      <label class="filter">
-        Filter by chapter
-        <select bind:value={filterChapter}>
-          <option value="">All chapters</option>
-          {#each chapters as c (c.id)}
-            <option value={c.id}>{c.name}</option>
-          {/each}
-        </select>
-      </label>
-
-      {#if visible.length === 0}
-        <p class="hint">No errors for this chapter.</p>
-      {:else}
-        {#each groupedErrors() as g (g.subject?.id ?? "unlinked")}
-          <section class="group">
-            <h2>{g.subject ? g.subject.name : "No chapter"}</h2>
-            <ul class="list">
-              {#each g.items as er (er.id)}
-                <li>
-                  <div class="q">{er.question}</div>
-                  {#if er.chapter_id}
-                    <div class="subj">{chapterName(er.chapter_id)}</div>
-                  {/if}
-                  {#if er.why_wrong}
-                    <div class="det"><span class="label">Why wrong</span> {er.why_wrong}</div>
-                  {/if}
-                  {#if er.correct_method_image}
-                    <img
-                      class="method-img"
-                      src={er.correct_method_image}
-                      alt="Correct method"
-                      loading="lazy"
-                    />
-                  {:else if er.correct_method}
-                    <div class="det"><span class="label">Correct method</span> {er.correct_method}</div>
-                  {/if}
-                  <button class="link danger" onclick={() => removeError(er)}>Delete</button>
-                </li>
-              {/each}
-            </ul>
-          </section>
+  {:else if openChapter}
+    <button class="link back" onclick={() => (openChapterId = null)}>
+      ← {subjects.find((s) => s.id === openChapter.subject_id)?.name ??
+        "All errors"}
+    </button>
+    <div class="head">
+      <h2>{openChapter.name}</h2>
+      <span class="count mono">{countText(errorsForChapter(openChapter.id).length)}</span>
+    </div>
+    {#if errorsForChapter(openChapter.id).length > 0}
+      <ul class="plain">
+        {#each errorsForChapter(openChapter.id) as er (er.id)}
+          <ErrorItem {er} onDeleted={load} />
         {/each}
-      {/if}
+      </ul>
+    {:else}
+      <p class="hint">No errors logged for this chapter yet.</p>
     {/if}
+    {#key openChapter.id}
+      <ErrorForm userId={userId} chapterId={openChapter.id} onAdded={load} />
+    {/key}
+  {:else if isOpenNoChapter}
+    <button class="link back" onclick={() => (openSubjectId = null)}>← All errors</button>
+    <section class="page">
+      <div class="head">
+        <h2>No chapter</h2>
+        <span class="count mono">{countText(unlinked.length)}</span>
+      </div>
+      <p class="hint">
+        Errors not tied to a chapter. File subjects and chapters in the Chapters
+        tab to sort errors under them.
+      </p>
+      {#if unlinked.length > 0}
+        <ul class="plain">
+          {#each unlinked as er (er.id)}
+            <ErrorItem {er} onDeleted={load} />
+          {/each}
+        </ul>
+      {/if}
+      <ErrorForm userId={userId} chapterId={null} onAdded={load} />
+    </section>
+  {:else if openSubject}
+    <button class="link back" onclick={() => (openSubjectId = null)}>← All errors</button>
+    <section class="page">
+      <div class="head">
+        <h2>{openSubject.name}</h2>
+        <span class="count mono">
+          {countText(subjectErrorCount(openSubject.id))}
+        </span>
+      </div>
+      {#if chaptersFor(openSubject.id).length === 0}
+        <p class="hint">No chapters in this subject yet.</p>
+      {:else}
+        <ul class="ch-list">
+          {#each chaptersFor(openSubject.id) as ch (ch.id)}
+            <li>
+              <button class="ch-row" onclick={() => (openChapterId = ch.id)}>
+                <span class="ch-name">{ch.name}</span>
+                <span class="e-count mono">
+                  {countText(errorsForChapter(ch.id).length)}
+                </span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+  {:else}
+    <p class="hint">
+      Errors are filed under their subject and chapter — pick one below, or use
+      "No chapter" for errors not tied to a chapter.
+    </p>
+    <ul class="subject-list">
+      {#each subjects as s (s.id)}
+        <li>
+          <button class="entry" onclick={() => (openSubjectId = s.id)}>
+            <span class="e-name">{s.name}</span>
+            <span class="e-count mono">{countText(subjectErrorCount(s.id))}</span>
+          </button>
+        </li>
+      {/each}
+      <li>
+        <button class="entry" onclick={() => (openSubjectId = NO_CHAPTER)}>
+          <span class="e-name">No chapter</span>
+          <span class="e-count mono">{countText(unlinked.length)}</span>
+        </button>
+      </li>
+    </ul>
   {/if}
 </main>
 
 <style>
-  .add {
+  .back {
+    margin: 0.25rem 0 0.75rem;
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0.25rem 0 0.5rem;
+  }
+  .head h2 {
+    margin: 0;
+  }
+  .count {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  /* Level 1: top-level entry cards (subjects + "No chapter"). */
+  .subject-list {
+    list-style: none;
+    padding: 0;
+    margin: 0.75rem 0;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.75rem;
+  }
+  .entry {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.85rem 1rem;
+    background: var(--surface);
+  }
+  .e-name {
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .e-count {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  /* Level 2: card section, plain chapter rows inside (no nested cards). */
+  .page {
     background: var(--surface);
     border: var(--border) solid var(--ink);
     border-radius: var(--radius);
     box-shadow: 4px 4px 0 var(--shadow);
     padding: 0.85rem 1rem;
-    margin-bottom: 1.25rem;
+    margin: 0.5rem 0 1rem;
   }
-  .add textarea {
-    width: 100%;
-    min-height: 2.4rem;
-    resize: vertical;
+  .page .head {
+    margin-top: 0;
   }
-  .add select {
-    width: 100%;
-  }
-  .upload-row {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-  }
-  /* Mirrors the button language without being a submit. */
-  .upload-btn {
-    display: inline-block;
-    font: inherit;
-    font-weight: 700;
-    color: var(--ink);
-    background: var(--surface);
-    border: var(--border) solid var(--ink);
-    border-radius: var(--radius);
-    padding: 0.45rem 0.85rem;
-    cursor: pointer;
-    box-shadow: 3px 3px 0 var(--shadow);
-  }
-  .upload-btn:active {
-    transform: translate(2px, 2px);
-    box-shadow: 1px 1px 0 var(--shadow);
-  }
-  .thumb {
-    max-height: 4.5rem;
-    border: 2px solid var(--ink);
-    border-radius: var(--radius);
-  }
-  .filter {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0.75rem 0;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--muted);
-  }
-  .group h2 {
-    margin: 1.1rem 0 0.15rem;
-  }
-  .list {
+  .ch-list {
     list-style: none;
     padding: 0;
-    margin: 0.5rem 0;
+    margin: 0.4rem 0 0;
   }
-  .list li {
-    background: var(--surface);
-    border: var(--border) solid var(--ink);
-    border-radius: var(--radius);
-    box-shadow: 3px 3px 0 var(--shadow);
-    padding: 0.7rem 0.85rem;
-    margin: 0.75rem 0;
+  .ch-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    border-bottom: 2px solid var(--ink);
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0.55rem 0.25rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
   }
-  .q {
+  .ch-list li:last-child .ch-row {
+    border-bottom: none;
+  }
+  @media (hover: hover) {
+    .ch-row:hover .ch-name {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  .ch-name {
     font-weight: 700;
   }
-  .subj {
-    color: var(--muted);
-    font-size: 0.85rem;
-    margin: 0.15rem 0 0.35rem;
-  }
-  .det {
-    font-size: 0.9rem;
-    margin: 0.2rem 0;
-  }
-  .det .label {
-    color: var(--muted);
-    font-weight: 600;
-  }
-  .method-img {
-    display: block;
-    max-width: 260px;
-    max-height: 260px;
-    border: 2px solid var(--ink);
-    border-radius: var(--radius);
-    margin: 0.3rem 0;
+  /* Level 3 / No-chapter: error item cards live in a plain list. */
+  .plain {
+    list-style: none;
+    padding: 0;
+    margin: 0;
   }
 </style>
