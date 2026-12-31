@@ -1,58 +1,55 @@
 # DESIGN — Ruby-Study
 
-Neobrutalist design system: thick ink borders, hard offset shadows, bold color,
-heavy type, and a tactile "press" on every control. Light + dark themes plus a
-system-follow option. The resolved theme is set as `data-theme` on `<html>`
-before first paint (inline script in `index.html`) and managed at runtime by
-`src/lib/theme.ts`; all tokens live in `src/app.css`.
+Neobrutalist design system, done loud: thick ink borders, hard offset shadows,
+vivid saturated colour, heavy type, and a tactile "press" on every control.
+Light + dark themes plus a system-follow option. The resolved theme is set as
+`data-theme` on `<html>` before first paint (inline script in `index.html`) and
+managed at runtime by `src/lib/theme.ts`; all tokens live in `src/app.css`.
 
 ## Palette
 
-Built on a user-supplied scale — a dusty-red family with one teal accent. The
-tint (light) and shade (dark) scales drive each theme's surfaces and ink, so
-both modes stay inside the same warm/red family.
+Two loud accents on a neutral ground. Main red is the dominant colour — brand,
+active tab, primary buttons — carried on every screen. Teal is demoted to the
+secondary/hover accent.
 
-**Base (user-specified):**
+**Brand (user-pinned):**
 
 | Role | Value | Use |
 | --- | --- | --- |
-| Main | `#b86567` | dusty brick red — primary actions, brand |
-| Accent | `#65b8b7` | teal — active nav tab, secondary highlight |
-
-- **Tints** (light scale): `#f7eeee` `#e2c5c6` `#caa0a1` `#b07d7e` `#8f6162`
-- **Shades** (dark scale): `#9d484a` `#7e3a3b` `#5e2b2c` `#3f1d1d` `#1f0e0f`
+| Main | `#e4032e` | vivid red — brand wordmark, active nav tab, `button.primary` |
+| Accent | `#00d9c0` | vivid teal — nav tab hover, secondary highlight |
 
 **Theme mapping:**
 
-| Token | Light | Dark |
-| --- | --- | --- |
-| `--bg` ground | `#e2c5c6` (tint) | `#3f1d1d` (shade) |
-| `--surface` card | `#f7eeee` (lightest tint) | `#5e2b2c` (shade) |
-| `--ink` text + borders | `#3f1d1d` (shade) | `#f7eeee` (tint) |
-| `--muted` | `#7e3a3b` (shade) | `#caa0a1` (tint) |
-| `--accent` | `#b86567` | `#b86567` |
-| `--on-accent` | `#1f0e0f` | `#1f0e0f` |
-| `--highlight` | `#65b8b7` | `#65b8b7` |
-| `--on-highlight` | `#103938` | `#103938` |
-| `--shadow` | `#3f1d1d` | `#1f0e0f` |
+| Token | Light | Dark | Notes |
+| --- | --- | --- | --- |
+| `--bg` ground | `#fffcf6` | `#141414` | bright warm-white / clean neutral dark |
+| `--surface` card | `#ffffff` | `#1f1f1f` | card, lighter than ground |
+| `--ink` text + borders | `#141414` | `#f7f2e9` | near-black / warm white (black won't show on dark) |
+| `--muted` | `#555555` | `#b8b0a4` | secondary text, field labels |
+| `--accent` | `#e4032e` | `#e4032e` | same loud red both modes |
+| `--on-accent` | `#ffffff` | `#ffffff` | white on red (4.8:1, AA) |
+| `--highlight` | `#00d9c0` | `#00d9c0` | same loud teal both modes |
+| `--on-highlight` | `#141414` | `#141414` | black on teal |
+| `--shadow` | `#141414` | `#4a443d` | hard offset — pure black vanishes on a dark ground |
 
-**Derived semantic colors** (functional, not brand). Main and Accent are
-mid-tone, so they work as *fills* but not as small *text* on the ground;
-success / warn / danger therefore get accessible per-mode variants. Every
-foreground/background pair is verified ≥ 4.5:1 (WCAG AA) in both themes:
+**Derived semantic colors** (functional, not brand):
 
 | Token | Light | Dark | Meaning |
 | --- | --- | --- | --- |
-| `--success` | `#2a5f45` | `#6fcf97` | ticked / done (green) |
-| `--warn` | `#6a4d13` | `#e0b457` | weak / caution (ochre) |
-| `--danger` | `#96333a` | `#e57376` | delete / errors (deep red, distinct from Main) |
+| `--success` | `#067a46` | `#2ecc71` | ticked / done (green) |
+| `--warn` | `#b35c00` | `#ffa733` | weak / caution (orange) |
+| `--danger` | `#c1121f` | `#ff4757` | delete / errors (deep red, distinct from Main) |
 
-Accessibility notes:
+Accessibility rules that shaped the palette:
 
-- `--on-accent` is near-black: white fails contrast on the mid-tone red
-  `#b86567`; near-black passes (~4.5:1) and reads more neobrutalist.
-- Links use `--ink`, not red — red text on the light ground is too low-contrast.
-  Red is carried by the buttons/brand and the red-tinted grounds.
+- Red carries the brand as *fill*, not as small text — red-on-light-ground text
+  is too low-contrast, so links stay `--ink` and the red lives on buttons, the
+  brand wordmark and the active tab.
+- On the dark ground, `--shadow` is warm grey `#4a443d` and `--ink` flips to
+  warm white so borders stay visible.
+- Semantic pairs are verified ≥ 4.5:1 (WCAG AA) in both themes
+  (`/tmp/opencode/contrast.mjs` script; re-run after palette changes).
 
 ## Theming
 
@@ -69,18 +66,30 @@ Accessibility notes:
 
 ## Components
 
-- **Buttons** — thick `--ink` border, hard `3px 3px 0` shadow, bold. The
-  signature interaction is the press: `:active` shifts the control onto its
-  shadow (`translate(2px,2px)`, shadow collapses to `1px`), ~60ms.
-  `button.primary` fills `--accent` (red) with near-black text. Hover lifts 1px
-  on hover-capable pointers only.
-- **Cards** (`.card`, `.subject`, error items) — `--surface` fill, thick border,
-  `4px 4px 0` shadow, `--radius` 10px.
-- **Nav** — surface bar, 3px ink bottom border; the active tab fills
-  `--highlight` (teal) with dark-teal text + border/shadow.
-- **Inputs** — thick border, surface fill, `--accent` focus ring; checkboxes use
-  `accent-color: --accent`.
+- **Buttons** — thick `--ink` border (`--border: 3px`), hard `3px 3px 0`
+  shadow, bold, `--radius: 8px`. The signature interaction is the press:
+  `:active` shifts the control onto its shadow (`translate(2px,2px)`, shadow
+  collapses to `1px`), ~60ms. Hover lifts 1px on hover-capable pointers only.
+  `button.primary` fills `--accent` (red) with white text.
+- **`.link`** — chrome-free bold underlined affordance, ink-coloured; opacity
+  on press instead of shadow shift.
+- **Cards** (`.card`, subject cards, error items) — `--surface` fill, thick
+  border, `4px 4px 0` shadow, `--radius` 8px.
+- **Nav** — surface bar, 3px ink bottom border. Brand wordmark is red 800.
+  Tabs are muted; hover fills teal with black text (teal *text* on the ground
+  fails AA, so teal is always a fill here); the active tab fills red with white
+  text, ink border and a 2px hard shadow — red on every screen.
+- **Inputs** — thick border, surface fill, red focus ring
+  (`outline: 3px solid --accent`); checkboxes/radios use `accent-color: --accent`.
+- **Fields (`.field`)** — small muted label (`.field-label`, 0.78rem/600) sits
+  *above* the control, never a cramped in-field placeholder. Rows that mix
+  labelled fields with plain inputs use `align-items: flex-end` so the inputs
+  bottom-align and the labels sit above. `.pyq-inline` + `.grow` keep grouped
+  controls (PYQ correct / total / %) on one line beneath their label.
 - **Badges** — uppercase, 2px currentColor border, pill.
+- **Subject pages** — Chapters is master-detail: a list of clickable subject
+  cards (name, exam date, "X/Y ticked") → drill into a subject page with a
+  back link, its own progress, chapters and add-chapter controls.
 
 ## Motion
 
