@@ -22,6 +22,12 @@
   let error = $state("");
   // PYQ target % for the derived tick rule; loaded from Settings (default 60).
   let target = $state(60);
+  // Each subject gets its own page: null shows the subject list, a set id shows
+  // that subject's chapters.
+  let openSubjectId = $state<string | null>(null);
+  const openSubject = $derived(subjects.find((s) => s.id === openSubjectId) ?? null);
+  const openChapters = $derived(openSubject ? chaptersFor(openSubject.id) : []);
+  const openDone = $derived(openChapters.filter((c) => isTicked(c, target)).length);
 
   let newSubjectName = $state("");
   let newSubjectExam = $state("");
@@ -52,6 +58,12 @@
 
   function chaptersFor(subjectId: string): Chapter[] {
     return chapters.filter((c) => c.subject_id === subjectId);
+  }
+
+  function progressText(subjectId: string): string {
+    const chs = chaptersFor(subjectId);
+    const done = chs.filter((c) => isTicked(c, target)).length;
+    return `${done}/${chs.length} ticked`;
   }
 
   function numOrNull(input: HTMLInputElement): number | null {
@@ -91,6 +103,7 @@
     if (!confirm(`Delete subject "${s.name}"? Its chapters will be hidden.`)) return;
     try {
       await deleteSubject(s.id);
+      if (openSubjectId === s.id) openSubjectId = null;
       await load();
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
@@ -150,7 +163,121 @@
   <h1>Chapters</h1>
 
   {#if error}<p class="err">{error}</p>{/if}
-  {#if loading}<p>Loading…</p>{:else}
+  {#if loading}
+    <p>Loading…</p>
+  {:else if openSubject}
+    <button class="link back" onclick={() => (openSubjectId = null)}>← All subjects</button>
+    <section class="subject">
+      <div class="subject-head">
+        <h2>
+          {openSubject.name}
+          {#if openSubject.exam_date}<span class="exam">— exam {openSubject.exam_date}</span>{/if}
+        </h2>
+        <button class="link danger" onclick={() => removeSubject(openSubject)}>Delete</button>
+      </div>
+
+      <p class="hint">{openDone} of {openChapters.length} chapters ticked.</p>
+
+      <ul class="chapters">
+        {#each openChapters as ch (ch.id)}
+          <li class="chapter">
+            <span class="tick" title={isTicked(ch, target) ? "Ticked" : "Not ticked"}>
+              {isTicked(ch, target) ? "✓" : "○"}
+            </span>
+            <input
+              class="name"
+              value={ch.name}
+              onblur={(e) => saveField(ch, "name", e.currentTarget.value)}
+            />
+            <label class="field">
+              <span class="field-label">Marks</span>
+              <input
+                class="marks"
+                type="number"
+                value={ch.marks_weightage ?? ""}
+                onchange={(e) => saveField(ch, "marks_weightage", numOrNull(e.currentTarget))}
+              />
+            </label>
+            <select
+              value={ch.strength ?? "not_started"}
+              onchange={(e) => saveField(ch, "strength", e.currentTarget.value)}
+            >
+              <option value="not_started">not started</option>
+              <option value="strong">strong</option>
+              <option value="weak">weak</option>
+            </select>
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={ch.one_shot_done === 1}
+                onchange={(e) => saveField(ch, "one_shot_done", e.currentTarget.checked)}
+              />
+              1-shot
+            </label>
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={ch.notes_done === 1}
+                onchange={(e) => saveField(ch, "notes_done", e.currentTarget.checked)}
+              />
+              notes
+            </label>
+            <span class="field">
+              <span class="field-label">PYQ correct / total</span>
+              <span class="pyq-inline">
+                <input
+                  class="pyq"
+                  type="number"
+                  aria-label="PYQ correct"
+                  min="0"
+                  value={ch.pyq_correct ?? ""}
+                  onchange={(e) => savePyq(ch, numOrNull(e.currentTarget), ch.pyq_total)}
+                />
+                <span class="sep">/</span>
+                <input
+                  class="pyq"
+                  type="number"
+                  aria-label="PYQ total"
+                  min="0"
+                  value={ch.pyq_total ?? ""}
+                  onchange={(e) => savePyq(ch, ch.pyq_correct, numOrNull(e.currentTarget))}
+                />
+                <span class="pct" title="PYQ % = correct / total × 100">
+                  {ch.pyq_score !== null ? Math.round(ch.pyq_score) + "%" : "—"}
+                </span>
+              </span>
+            </span>
+            <input
+              class="rev"
+              type="date"
+              value={ch.last_revised ?? ""}
+              onchange={(e) => saveField(ch, "last_revised", e.currentTarget.value || null)}
+            />
+            <button class="link danger" onclick={() => removeChapter(ch)}>✕</button>
+          </li>
+        {/each}
+      </ul>
+
+      <div class="add-chapter">
+        <label class="field grow">
+          <span class="field-label">Chapter name</span>
+          <input
+            bind:value={newChapterName[openSubject.id]}
+            onkeydown={(e) => e.key === "Enter" && addChapter(openSubject.id)}
+          />
+        </label>
+        <button onclick={() => addChapter(openSubject.id)}>Add</button>
+      </div>
+      <details class="paste">
+        <summary>Paste a list of chapters</summary>
+        <textarea
+          placeholder="One chapter per line (or comma-separated)"
+          bind:value={pasteText[openSubject.id]}
+        ></textarea>
+        <button onclick={() => addChaptersBulk(openSubject.id)}>Add all</button>
+      </details>
+    </section>
+  {:else}
     <section class="add-subject">
       <label class="field grow">
         <span class="field-label">Subject name</span>
@@ -165,115 +292,19 @@
 
     {#if subjects.length === 0}
       <p class="hint">No subjects yet. Add one above.</p>
+    {:else}
+      <ul class="subject-list">
+        {#each subjects as s (s.id)}
+          <li>
+            <button class="subject-card" onclick={() => (openSubjectId = s.id)}>
+              <span class="s-name">{s.name}</span>
+              {#if s.exam_date}<span class="exam">exam {s.exam_date}</span>{/if}
+              <span class="s-progress">{progressText(s.id)}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
     {/if}
-
-    {#each subjects as s (s.id)}
-      <section class="subject">
-        <div class="subject-head">
-          <h2>{s.name}{#if s.exam_date} <span class="exam">— exam {s.exam_date}</span>{/if}</h2>
-          <button class="link danger" onclick={() => removeSubject(s)}>Delete</button>
-        </div>
-
-        <ul class="chapters">
-          {#each chaptersFor(s.id) as ch (ch.id)}
-            <li class="chapter">
-              <span class="tick" title={isTicked(ch, target) ? "Ticked" : "Not ticked"}>
-                {isTicked(ch, target) ? "✓" : "○"}
-              </span>
-              <input
-                class="name"
-                value={ch.name}
-                onblur={(e) => saveField(ch, "name", e.currentTarget.value)}
-              />
-              <label class="field">
-                <span class="field-label">Marks</span>
-                <input
-                  class="marks"
-                  type="number"
-                  value={ch.marks_weightage ?? ""}
-                  onchange={(e) => saveField(ch, "marks_weightage", numOrNull(e.currentTarget))}
-                />
-              </label>
-              <select
-                value={ch.strength ?? "not_started"}
-                onchange={(e) => saveField(ch, "strength", e.currentTarget.value)}
-              >
-                <option value="not_started">not started</option>
-                <option value="strong">strong</option>
-                <option value="weak">weak</option>
-              </select>
-              <label class="check">
-                <input
-                  type="checkbox"
-                  checked={ch.one_shot_done === 1}
-                  onchange={(e) => saveField(ch, "one_shot_done", e.currentTarget.checked)}
-                />
-                1-shot
-              </label>
-              <label class="check">
-                <input
-                  type="checkbox"
-                  checked={ch.notes_done === 1}
-                  onchange={(e) => saveField(ch, "notes_done", e.currentTarget.checked)}
-                />
-                notes
-              </label>
-              <span class="field">
-                <span class="field-label">PYQ correct / total</span>
-                <span class="pyq-inline">
-                  <input
-                    class="pyq"
-                    type="number"
-                    aria-label="PYQ correct"
-                    min="0"
-                    value={ch.pyq_correct ?? ""}
-                    onchange={(e) => savePyq(ch, numOrNull(e.currentTarget), ch.pyq_total)}
-                  />
-                  <span class="sep">/</span>
-                  <input
-                    class="pyq"
-                    type="number"
-                    aria-label="PYQ total"
-                    min="0"
-                    value={ch.pyq_total ?? ""}
-                    onchange={(e) => savePyq(ch, ch.pyq_correct, numOrNull(e.currentTarget))}
-                  />
-                  <span class="pct" title="PYQ % = correct / total × 100">
-                    {ch.pyq_score !== null ? Math.round(ch.pyq_score) + "%" : "—"}
-                  </span>
-                </span>
-              </span>
-              <input
-                class="rev"
-                type="date"
-                value={ch.last_revised ?? ""}
-                onchange={(e) => saveField(ch, "last_revised", e.currentTarget.value || null)}
-              />
-              <button class="link danger" onclick={() => removeChapter(ch)}>✕</button>
-            </li>
-          {/each}
-        </ul>
-
-        <div class="add-chapter">
-          <label class="field grow">
-            <span class="field-label">Chapter name</span>
-            <input
-              bind:value={newChapterName[s.id]}
-              onkeydown={(e) => e.key === "Enter" && addChapter(s.id)}
-            />
-          </label>
-          <button onclick={() => addChapter(s.id)}>Add</button>
-        </div>
-        <details class="paste">
-          <summary>Paste a list of chapters</summary>
-          <textarea
-            placeholder="One chapter per line (or comma-separated)"
-            bind:value={pasteText[s.id]}
-          ></textarea>
-          <button onclick={() => addChaptersBulk(s.id)}>Add all</button>
-        </details>
-      </section>
-    {/each}
   {/if}
 </main>
 
@@ -290,13 +321,43 @@
     flex-wrap: wrap;
     align-items: flex-end;
   }
+  .back {
+    margin: 0.25rem 0 0.75rem;
+  }
+  .subject-list {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .subject-card {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.85rem 1rem;
+    background: var(--surface);
+  }
+  .s-name {
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .s-progress {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
   .subject {
     background: var(--surface);
     border: var(--border) solid var(--ink);
     border-radius: var(--radius);
     box-shadow: 4px 4px 0 var(--shadow);
     padding: 0.85rem 1rem;
-    margin: 1rem 0;
+    margin: 0.5rem 0 1rem;
   }
   .subject-head {
     display: flex;
@@ -319,7 +380,7 @@
   }
   .chapter {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 0.4rem;
     padding: 0.35rem 0;
     flex-wrap: wrap;
