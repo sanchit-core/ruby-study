@@ -223,6 +223,7 @@
     font-weight: 700;
   }
   .q-name {
+    font-size: 1.15rem; /* the chapter is the point of the row — lead with it */
     font-weight: 700;
   }
   .q-subject {
